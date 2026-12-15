@@ -116,13 +116,12 @@
 
         <!-- Primary Navigation -->
         <nav aria-label="Navigasi Utama" class="px-3 py-4 space-y-1">
-          <button
-            type="button"
-            data-nav-action="top"
+          <a
+            href="/"
             data-nav-label="Dashboard"
             title="Dashboard"
             aria-current="page"
-            class="sidebar-nav-btn relative w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#22C55E]/20 via-[#22C55E]/10 to-transparent text-emerald-700 dark:text-[#F1F5F9] transition cursor-pointer"
+            class="sidebar-nav-btn relative w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#22C55E]/20 via-[#22C55E]/10 to-transparent text-emerald-700 dark:text-[#F1F5F9] transition"
           >
             <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#22C55E] shadow-[0_0_12px_rgba(34,197,94,0.85)]"></span>
             <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -130,7 +129,7 @@
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
             <span class="sidebar-label whitespace-nowrap">Dashboard</span>
-          </button>
+          </a>
 
           <button
             type="button"
@@ -147,36 +146,18 @@
             <span class="sidebar-label whitespace-nowrap">Monitoring</span>
           </button>
 
-          <button
-            type="button"
-            data-nav-action="unavailable"
-            data-module="Manajemen Lahan"
-            data-nav-label="Manajemen Lahan"
-            title="Manajemen Lahan (Belum Tersedia)"
-            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#243449]/55 hover:text-slate-800 dark:hover:text-[#F1F5F9] transition cursor-pointer"
-          >
-            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3z" />
-              <path d="M9 3v15" />
-              <path d="M15 6v15" />
-            </svg>
-            <span class="sidebar-label whitespace-nowrap">Manajemen Lahan</span>
-          </button>
-
-          <button
-            type="button"
-            data-nav-action="unavailable"
-            data-module="Pengaturan Threshold"
-            data-nav-label="Pengaturan Threshold"
-            title="Pengaturan Threshold (Belum Tersedia)"
-            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#243449]/55 hover:text-slate-800 dark:hover:text-[#F1F5F9] transition cursor-pointer"
+          <a
+            href="/settings/thresholds"
+            data-nav-label="Pengaturan Tanaman & Threshold"
+            title="Pengaturan Tanaman & Threshold"
+            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition"
           >
             <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
-            <span class="sidebar-label whitespace-nowrap">Pengaturan Threshold</span>
-          </button>
+            <span class="sidebar-label truncate">Pengaturan Tanaman &amp; Threshold</span>
+          </a>
 
           <button
             type="button"
@@ -192,13 +173,11 @@
             <span class="sidebar-label whitespace-nowrap">Kontrol Pompa</span>
           </button>
 
-          <button
-            type="button"
-            data-nav-action="unavailable"
-            data-module="Laporan"
+          <a
+            href="/reports"
             data-nav-label="Laporan"
-            title="Laporan (Belum Tersedia)"
-            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#243449]/55 hover:text-slate-800 dark:hover:text-[#F1F5F9] transition cursor-pointer"
+            title="Laporan Monitoring"
+            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition"
           >
             <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -207,28 +186,21 @@
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
             <span class="sidebar-label whitespace-nowrap">Laporan</span>
-          </button>
+          </a>
 
           <button
+            id="aboutSystemBtn"
             type="button"
-            data-nav-action="unavailable"
-            data-module="Manajemen Pengguna"
-            data-nav-label="Manajemen Pengguna"
-            title="Manajemen Pengguna (Khusus Admin — Belum Tersedia)"
-            class="sidebar-nav-btn w-full flex items-start gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#243449]/55 hover:text-slate-800 dark:hover:text-[#F1F5F9] transition cursor-pointer"
+            data-nav-label="Tentang Sistem"
+            title="Tentang Sistem"
+            class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition cursor-pointer"
           >
-            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8] mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
-            <div class="sidebar-label text-left leading-tight">
-              <div class="whitespace-nowrap">Manajemen Pengguna</div>
-              <span class="sidebar-badge inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-[#22C55E]/15 text-emerald-700 dark:text-[#4ADE80] border border-[#22C55E]/25">
-                Admin
-              </span>
-            </div>
+            <span class="sidebar-label whitespace-nowrap">Tentang Sistem</span>
           </button>
         </nav>
       </div>
@@ -520,7 +492,12 @@
                 <span id="tempDelta" class="text-xs font-semibold text-slate-400 tabular-nums"></span>
               </div>
 
-              <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Suhu udara lokal sekitar node</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Suhu udara lokal sekitar node</p>
+                <span id="tempStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-300 dark:border-[#35465B]">
+                  Belum dikonfigurasi
+                </span>
+              </div>
 
               <!-- Full-Bleed Glowing Area Wave -->
               <svg class="wave-glow-emerald absolute inset-x-0 bottom-0 w-full h-12 pointer-events-none" viewBox="0 0 300 52" fill="none" preserveAspectRatio="none" aria-hidden="true">
@@ -562,7 +539,12 @@
                 <span id="humidityDelta" class="text-xs font-semibold text-slate-400 tabular-nums"></span>
               </div>
 
-              <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Kelembapan relatif udara sekitar</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Kelembapan relatif udara sekitar</p>
+                <span id="humidityStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-300 dark:border-[#35465B]">
+                  Belum dikonfigurasi
+                </span>
+              </div>
 
               <!-- Full-Bleed Glowing Area Wave -->
               <svg class="wave-glow-sky absolute inset-x-0 bottom-0 w-full h-12 pointer-events-none" viewBox="0 0 300 52" fill="none" preserveAspectRatio="none" aria-hidden="true">
@@ -617,9 +599,14 @@
                 <span id="soilDelta" class="text-xs font-semibold text-slate-400 tabular-nums"></span>
               </div>
 
-              <p id="soilSubtitle" class="text-xs text-slate-500 dark:text-[#B7C5D6]">
-                Otomatis aktif saat data sensor tanah diterima
-              </p>
+              <div class="flex items-center justify-between gap-2">
+                <p id="soilSubtitle" class="text-xs text-slate-500 dark:text-[#B7C5D6]">
+                  Otomatis aktif saat data sensor tanah diterima
+                </p>
+                <span id="soilStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-300 dark:border-[#35465B]">
+                  Belum dikonfigurasi
+                </span>
+              </div>
 
               <!-- Full-Bleed Glowing Area Wave -->
               <svg class="wave-glow-amber absolute inset-x-0 bottom-0 w-full h-12 pointer-events-none" viewBox="0 0 300 52" fill="none" preserveAspectRatio="none" aria-hidden="true">
@@ -900,7 +887,7 @@
             </div>
 
             <div class="text-[11px] text-slate-400 dark:text-[#94A3B8] pt-2 border-t border-slate-200/70 dark:border-[#35465B]">
-              Data detail lahan menunggu integrasi modul manajemen lahan.
+              Profil lahan tunggal bersifat read-only pada prototype.
             </div>
           </article>
 
@@ -1000,6 +987,49 @@
   >
     <span class="mt-0.5 h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
     <p id="moduleToastText" class="text-xs leading-relaxed"></p>
+  </div>
+
+  <!-- Tentang Sistem Modal (Read-Only) -->
+  <div
+    id="aboutModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="aboutTitle"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+  >
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="aboutTitle" class="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">Tentang Sistem</h3>
+        <button
+          id="aboutCloseBtn"
+          type="button"
+          aria-label="Tutup Tentang Sistem"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#B7C5D6] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs text-slate-600 dark:text-[#B7C5D6] leading-relaxed">
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]">
+          <span>Aplikasi</span>
+          <strong class="text-slate-900 dark:text-[#F1F5F9]">RiTx AgriTech</strong>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]">
+          <span>Versi Aplikasi</span>
+          <strong class="text-slate-900 dark:text-[#F1F5F9]">1.0.0</strong>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]">
+          <span>Mode Operasional</span>
+          <strong class="text-slate-900 dark:text-[#F1F5F9]">Single-Operator Prototype</strong>
+        </div>
+        <p class="pt-1 text-[#94A3B8]">
+          Monitoring 4 parameter (DHT11, Soil Moisture v1.2, dan FC-37 menunggu hardware). Pengaturan threshold dapat diakses melalui menu Pengaturan Tanaman &amp; Threshold.
+        </p>
+      </div>
+    </div>
   </div>
 
   <!-- Separated Development Tools Modal -->
@@ -1110,6 +1140,9 @@
     const sidebarDevToolsBtn = document.getElementById('sidebarDevToolsBtn');
     const devToolsModal = document.getElementById('devToolsModal');
     const devToolsCloseBtn = document.getElementById('devToolsCloseBtn');
+    const aboutSystemBtn = document.getElementById('aboutSystemBtn');
+    const aboutModal = document.getElementById('aboutModal');
+    const aboutCloseBtn = document.getElementById('aboutCloseBtn');
     const simulateBtn = document.getElementById('simulateBtn');
     const resetTriggerBtn = document.getElementById('resetTriggerBtn');
     const resetConfirmBox = document.getElementById('resetConfirmBox');
@@ -1129,6 +1162,9 @@
     const humidityValueEl = document.getElementById('humidityValue');
     const tempDeltaEl = document.getElementById('tempDelta');
     const humidityDeltaEl = document.getElementById('humidityDelta');
+    const tempStatusBadgeEl = document.getElementById('tempStatusBadge');
+    const humidityStatusBadgeEl = document.getElementById('humidityStatusBadge');
+    const soilStatusBadgeEl = document.getElementById('soilStatusBadge');
 
     const soilCardEl = document.getElementById('soilCard');
     const soilBadgeEl = document.getElementById('soilBadge');
@@ -1246,6 +1282,7 @@
         notifPopover.classList.add('hidden');
         notifBtn.setAttribute('aria-expanded', 'false');
         closeDevToolsModal();
+        aboutModal.classList.add('hidden');
       }
     });
 
@@ -1281,6 +1318,19 @@
     devToolsModal.addEventListener('click', (e) => {
       if (e.target === devToolsModal) {
         closeDevToolsModal();
+      }
+    });
+
+    aboutSystemBtn.addEventListener('click', () => {
+      aboutModal.classList.remove('hidden');
+      if (window.innerWidth < 1024) {
+        closeMobileSidebar();
+      }
+    });
+    aboutCloseBtn.addEventListener('click', () => aboutModal.classList.add('hidden'));
+    aboutModal.addEventListener('click', (e) => {
+      if (e.target === aboutModal) {
+        aboutModal.classList.add('hidden');
       }
     });
 
@@ -1735,6 +1785,35 @@
       }
     }
 
+    function applyEvalBadge(el, evaluation) {
+      if (!el || !evaluation) {
+        return;
+      }
+      el.textContent = evaluation.status_label;
+      if (evaluation.status === 'normal') {
+        el.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#22C55E]/15 text-emerald-700 dark:text-[#4ADE80] border border-[#22C55E]/30';
+      } else if (evaluation.status === 'below_min' || evaluation.status === 'above_max') {
+        el.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+      } else {
+        el.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-300 dark:border-[#35465B]';
+      }
+    }
+
+    async function fetchMonitoringStatus() {
+      try {
+        const res = await fetch('/api/monitoring/status', { cache: 'no-store' });
+        if (!res.ok) {
+          return;
+        }
+        const evalData = await res.json();
+        applyEvalBadge(tempStatusBadgeEl, evalData.suhu_udara);
+        applyEvalBadge(humidityStatusBadgeEl, evalData.kelembapan_udara);
+        applyEvalBadge(soilStatusBadgeEl, evalData.kelembapan_tanah);
+      } catch (err) {
+        console.error('Gagal mengambil evaluasi status threshold:', err);
+      }
+    }
+
     async function fetchLatestSnapshot() {
       try {
         const res = await fetch('/api/sensor/latest', { cache: 'no-store' });
@@ -1789,7 +1868,11 @@
     initChart();
     syncChartEmptyState();
     fetchLatestSnapshot();
-    setInterval(fetchLatestSnapshot, LATEST_POLL_MS);
+    fetchMonitoringStatus();
+    setInterval(() => {
+      fetchLatestSnapshot();
+      fetchMonitoringStatus();
+    }, LATEST_POLL_MS);
   </script>
 </body>
 </html>

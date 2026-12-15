@@ -1,6 +1,19 @@
-# RiTx AgriTech API (FastAPI + SQLite)
+# RiTx AgriTech API (FastAPI + MySQL + Alembic)
 
-Backend sistem monitoring IoT **RiTx** yang dimigrasikan dari Flask ke **FastAPI** dengan pemisahan tanggung jawab (`core`, `database`, `models`, `schemas`, `services`, `routes`), penyimpanan **SQLite**, dashboard monitoring *real-time* (Chart.js + Tailwind CSS), serta mempertahankan firmware MicroPython **ESP32 + DHT11**.
+Prototype akademik sistem monitoring pertanian berbasis IoT **RiTx AgriTech** dengan arsitektur server-rendered (**FastAPI + Jinja2 + Tailwind CSS + Chart.js**), penyimpanan **MySQL (`db_agri`)**, migrasi skema **Alembic**, autentikasi akun tunggal **Pengelola Sistem (`pengelola_sistem`)**, pengaturan tanaman & threshold, laporan monitoring **CSV/PDF**, serta firmware MicroPython **ESP32 DevKit V1**.
+
+---
+
+## Ruang Lingkup Prototype
+
+- **Akun & Role**: Satu akun tunggal dengan role `pengelola_sistem` (login/logout berbasis cookie `HttpOnly` + CSRF + rate limit; tanpa registrasi publik dan tanpa multi-role RBAC).
+- **Parameter Monitoring (4 Parameter)**:
+  1. Suhu udara (`°C`) — DHT11 (`GPIO 4`)
+  2. Kelembapan udara (`%`) — DHT11 (`GPIO 4`)
+  3. Kelembapan tanah (`%`) — Capacitive Soil Moisture v1.2 (`GPIO 34`)
+  4. Deteksi hujan — FC-37 *(menunggu integrasi hardware fisik)*
+- **Kontrol Pompa Fisik**: Panel kontrol UI tersedia dalam status `Belum Terintegrasi` (tombol dinonaktifkan hingga integrasi hardware dan command channel siap).
+- **Lahan Tunggal**: Tidak ada modul CRUD Manajemen Lahan multi-record maupun approval workflow; panel Informasi Lahan pada dashboard bersifat read-only.
 
 ---
 
@@ -10,37 +23,57 @@ Backend sistem monitoring IoT **RiTx** yang dimigrasikan dari Flask ke **FastAPI
 agritech-api/
 ├── .env.example
 ├── .gitignore
+├── AGENTS.md                           # Spesifikasi produk & panduan coding agent (v4.0)
 ├── README.md
+├── alembic.ini
 ├── requirements.txt
+├── alembic/
+│   ├── env.py
+│   └── versions/                       # Migrasi skema MySQL (sensor, users, plant_settings)
 ├── firmware/
-│   └── main.py                 # Firmware MicroPython ESP32 + DHT11 (tetap dijalankan di ESP32)
+│   ├── main.py                         # Firmware MicroPython ESP32 (interval 5 detik)
+│   └── secrets.example.py              # Template kredensial Wi-Fi & SERVER_URL
+├── scripts/
+│   ├── bootstrap_user.py               # CLI idempoten membuat 1 akun Pengelola Sistem
+│   └── migrate_sqlite_to_mysql.py      # Utilitas migrasi data legacy SQLite -> MySQL
 ├── templates/
-│   └── index.html              # Web Dashboard RiTx Monitoring
+│   ├── login.html                      # Halaman login Pengelola Sistem
+│   ├── index.html                      # Dashboard Monitoring Real-Time (Dark Precision)
+│   ├── thresholds.html                 # Halaman Pengaturan Tanaman & Threshold
+│   └── reports.html                    # Halaman Laporan Monitoring & Ekspor CSV/PDF
 ├── app/
-│   ├── __init__.py
-│   ├── main.py                 # Entrypoint FastAPI, lifespan init_db, CORS, & router
+│   ├── main.py                         # Entrypoint FastAPI, lifespan, & router
 │   ├── core/
-│   │   ├── __init__.py
-│   │   └── config.py           # Konfigurasi aplikasi berbasis environment (.env)
+│   │   ├── config.py                   # Konfigurasi environment (.env)
+│   │   └── security.py                 # scrypt hashing, HMAC session, CSRF, rate limiter
 │   ├── database/
-│   │   ├── __init__.py
-│   │   └── session.py          # Engine SQLAlchemy, SessionLocal, get_db, init_db
+│   │   └── session.py                  # Engine SQLAlchemy, SessionLocal, get_db
 │   ├── models/
-│   │   ├── __init__.py
-│   │   └── sensor.py           # Model ORM tabel sensor_readings
+│   │   ├── sensor.py                   # SensorLatest & SensorReading
+│   │   ├── user.py                     # User (pengelola_sistem)
+│   │   └── plant_setting.py            # PlantSetting (singleton konfigurasi aktif)
 │   ├── schemas/
-│   │   ├── __init__.py
-│   │   └── sensor.py           # Skema Pydantic request & response + validasi
+│   │   ├── sensor.py                   # Validasi payload sensor & UTC formatting
+│   │   ├── plant_setting.py            # Validasi threshold & evaluasi status
+│   │   └── report.py                   # Skema ringkasan & baris laporan monitoring
 │   ├── services/
-│   │   ├── __init__.py
-│   │   └── sensor_service.py   # Logika bisnis penyimpanan, riwayat, & reset data sensor
+│   │   ├── auth_service.py             # Autentikasi, session/CSRF guard, bootstrap
+│   │   ├── sensor_service.py           # Snapshot, throttle history 60s, filter DEFAULT_DEVICE_ID
+│   │   ├── plant_setting_service.py    # Simpan/baca threshold & evaluasi status monitoring
+│   │   └── report_service.py           # Query periode WIB->UTC, ekspor CSV (BOM) & PDF
 │   └── routes/
-│       ├── __init__.py
-│       ├── dashboard.py        # GET / (Dashboard HTML) & GET /health
-│       └── sensor.py           # POST /api/sensor, GET /api/sensor/history, POST /api/sensor/reset
+│       ├── auth.py                     # /login, /logout, /api/auth/me
+│       ├── dashboard.py                # GET /, GET /health
+│       ├── settings.py                 # /settings/thresholds, /api/settings/thresholds, /api/monitoring/status
+│       ├── reports.py                  # /reports, /api/reports/monitoring, export.csv, export.pdf
+│       └── sensor.py                   # POST /api/sensor, GET /api/sensor/latest, /history, POST /reset
 └── tests/
-    ├── __init__.py
-    └── test_api.py             # Pengujian otomatis endpoint & validasi
+    ├── conftest.py
+    ├── test_api.py
+    ├── test_auth_and_security.py
+    ├── test_firmware_soil.py
+    ├── test_mysql_integration.py
+    └── test_thresholds_and_reports.py
 ```
 
 ---
@@ -48,7 +81,6 @@ agritech-api/
 ## Instalasi & Menjalankan Aplikasi
 
 ### 1. Aktifkan Virtual Environment & Install Dependencies
-Di Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
@@ -56,58 +88,65 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 2. Konfigurasi Environment (Opsional)
-Salin `.env.example` menjadi `.env` jika ingin menyesuaikan konfigurasi:
+### 2. Konfigurasi `.env` & Database MySQL (`db_agri`)
+
+Salin `.env.example` menjadi `.env`, sesuaikan `DATABASE_URL` menuju database MySQL `db_agri`, lalu isi `SESSION_SECRET_KEY` minimal 32 karakter acak:
 
 ```powershell
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-### 3. Jalankan Server FastAPI
-Jalankan dengan `uvicorn`:
+Jalankan migrasi skema Alembic:
 
 ```powershell
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+.\.venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-> **Catatan Kompatibilitas ESP32:**
-> Firmware `firmware/main.py` bawaan mengarah ke port `5000` (`http://<IP_SERVER>:5000/api/sensor`).
-> Anda dapat menjalankan FastAPI langsung di port `5000` (`uvicorn app.main:app --host 0.0.0.0 --port 5000`) **atau** menyesuaikan `SERVER_URL` di `firmware/main.py` ke port `8000` sesuai IP laptop/server Anda.
+### 3. Bootstrap Akun Tunggal Pengelola Sistem
 
-Akses aplikasi melalui browser:
-- **Dashboard Monitoring:** `http://127.0.0.1:8000/`
-- **Dokumentasi Interaktif (Swagger UI):** `http://127.0.0.1:8000/docs`
-- **Health Check:** `http://127.0.0.1:8000/health`
+```powershell
+.\.venv\Scripts\python.exe scripts/bootstrap_user.py --username pengelola
+```
+
+### 4. Jalankan Server FastAPI
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Akses melalui browser di `http://127.0.0.1:8000/` (akan diarahkan ke `/login`).
+
+> **Catatan Jaringan Prototype:** `POST /api/sensor` menerima telemetri langsung dari ESP32 tanpa session browser. Jalankan server hanya pada jaringan lokal tepercaya dan jangan mengekspos ke internet publik.
 
 ---
 
-## Endpoint API
+## Endpoint Utama
 
-| Method | Endpoint | Deskripsi |
-| :--- | :--- | :--- |
-| `GET` | `/` | Menampilkan web dashboard RiTx Monitoring |
-| `GET` | `/health` | Cek status kesehatan server API |
-| `POST` | `/api/sensor` | Menerima data JSON sensor dari ESP32 atau simulator (HTTP `201`) |
-| `GET` | `/api/sensor/history` | Mengambil pembacaan terbaru (`latest`) dan maksimal 20 riwayat terakhir (`history`) |
-| `POST` | `/api/sensor/reset` | Menghapus seluruh data pembacaan sensor dari SQLite |
-
-### Contoh Payload `POST /api/sensor`
-
-```json
-{
-  "device_id": "ritx-node-01",
-  "suhu_udara": 29.5,
-  "kelembapan_udara": 70.0,
-  "kelembapan_tanah": null
-}
-```
+| Method | Endpoint | Akses | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/login`, `POST /login` | Publik (CSRF + Rate Limit) | Halaman & proses login Pengelola Sistem |
+| `POST` | `/logout` | Session + CSRF | Mengakhiri sesi login |
+| `GET` | `/` | Session | Dashboard monitoring real-time |
+| `GET` | `/health` | Publik | Health check server |
+| `GET` | `/settings/thresholds` | Session | Halaman Pengaturan Tanaman & Threshold |
+| `GET` / `PUT` | `/api/settings/thresholds` | Session (+ CSRF pada `PUT`) | Baca / simpan profil tanaman & threshold |
+| `GET` | `/api/monitoring/status` | Session | Evaluasi status 3 parameter terhadap threshold |
+| `GET` | `/reports` | Session | Halaman Laporan Monitoring |
+| `GET` | `/api/reports/monitoring` | Session | Data ringkasan & histori laporan (filter tanggal WIB) |
+| `GET` | `/api/reports/monitoring/export.csv` | Session | Unduh laporan CSV (UTF-8 BOM) |
+| `GET` | `/api/reports/monitoring/export.pdf` | Session | Unduh laporan PDF |
+| `POST` | `/api/sensor` | LAN ESP32 | Terima payload telemetri sensor (HTTP `201`) |
+| `GET` | `/api/sensor/latest` | Read-only | Snapshot terbaru `DEFAULT_DEVICE_ID` |
+| `GET` | `/api/sensor/history` | Read-only | Snapshot + 20 histori terakhir `DEFAULT_DEVICE_ID` |
+| `POST` | `/api/sensor/reset` | Session + CSRF | Hapus data sensor (maintenance/testing) |
 
 ---
 
 ## Pengujian Otomatis
 
-Jalankan seluruh unit/integration test dengan `pytest`:
+Jalankan seluruh unit dan integration test (terisolasi pada SQLite sementara dan MySQL `ritx_agritech_test`, tanpa menyentuh `db_agri`):
 
 ```powershell
-pytest -v
+.\.venv\Scripts\python.exe -m pytest -v
 ```

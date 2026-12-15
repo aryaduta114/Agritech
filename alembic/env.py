@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.core.config import settings
 from app.database import Base
+import app.models.plant_setting  # noqa: F401
 import app.models.sensor  # noqa: F401
 import app.models.user  # noqa: F401
 

@@ -268,12 +268,12 @@ Telemetri saat ini adalah pola ESP32 mengirim data ke FastAPI. Kontrol dari dash
 
 ## 9. Profil Tanaman, Threshold, dan Analisis
 
-- Sistem menyediakan profil tanaman sebagai titik awal konfigurasi.
-- Pengelola Sistem dapat memilih profil dan menyesuaikan threshold untuk lahan prototype.
-- Threshold minimal yang relevan untuk sensor tersedia: suhu udara, kelembapan udara, dan kelembapan tanah.
-- Deteksi hujan merupakan status boolean dan menjadi input prioritas untuk otomasi pompa, bukan threshold numerik.
-- Nilai default profil tanaman harus memiliki sumber/label sebagai preset aplikasi dan dapat diedit; jangan mengklaim sebagai standar universal.
-- Jika threshold belum diatur, tampilkan `Belum Dikonfigurasi`; jangan memberi label normal/bahaya berdasarkan angka tebakan.
+- Sistem menyimpan satu profil tanaman aktif dan threshold monitoring pada tabel `plant_settings` (`singleton_key = "active"`).
+- Pengelola Sistem dapat mengisi atau memperbarui jenis tanaman dan threshold untuk lahan prototype.
+- Threshold minimal yang relevan untuk sensor tersedia: suhu udara, kelembapan udara, dan kelembapan tanah (min < max, kelembapan 0–100%).
+- Deteksi hujan FC-37 masih menunggu integrasi hardware dan menjadi input prioritas untuk otomasi pompa, bukan threshold numerik.
+- Jangan mengarang nilai default/preset agronomi universal. Jika threshold belum diatur, tampilkan `Belum Dikonfigurasi`; jika data sensor null atau stale, tampilkan `Data tidak tersedia` dan jangan menyimpulkan kondisi normal.
+- Pengaturan threshold tanaman hanya digunakan untuk evaluasi status monitoring dan **tidak** otomatis mengubah aturan kontrol pompa (`AUTO` < 30% ON, >= 60% OFF, hujan OFF).
 - Analisis MVP bersifat rule-based. Machine learning dan diagnosis agronomi tingkat lanjut di luar scope.
 
 ## 10. Alert dan Notifikasi
@@ -382,17 +382,16 @@ Ketentuan:
 
 ### 13.3 Menu Mode Normal
 
-Menu utama yang direncanakan:
+Menu utama yang dipertahankan:
 
 1. Dashboard.
 2. Monitoring.
-3. Kontrol Pompa.
-4. Pengaturan Tanaman & Threshold.
-5. Informasi Lahan.
-6. Laporan.
-7. Tentang Sistem.
+3. Pengaturan Tanaman & Threshold.
+4. Kontrol Pompa.
+5. Laporan.
+6. Tentang Sistem.
 
-Jangan menampilkan menu yang menuju halaman/route palsu. Halaman dapat dibangun bertahap; untuk fitur belum siap gunakan empty state atau status belum tersedia.
+Menu Manajemen Lahan (multi-record) dan Manajemen Pengguna (multi-role Admin) tidak digunakan dan telah dihapus dari navigasi. Informasi lahan tunggal pada dashboard bersifat statis/read-only. Jangan menampilkan menu yang menuju halaman/route palsu.
 
 ### 13.4 Menu Developer Mode
 
@@ -445,7 +444,7 @@ Jangan menampilkan nilai mockup sebagai data aktual. Jika field sensor belum ter
 
 ### 15.1 Aturan database
 
-- MySQL adalah database aplikasi.
+- MySQL adalah database aplikasi (`db_agri` pada environment aktif; database legacy `ritx_agritech` tidak dihapus).
 - ORM SQLAlchemy; schema migration menggunakan Alembic.
 - Gunakan InnoDB dan `utf8mb4`.
 - Koneksi melalui `DATABASE_URL` di `.env`; jangan commit credential.
@@ -461,9 +460,9 @@ Nama tabel final harus mengikuti source dan kebutuhan aktual, bukan dibuat hanya
 |---|---|
 | `sensor_latest` | Snapshot terkini untuk satu node |
 | `sensor_readings` | History sensor fisik |
-| `users` | Satu akun Pengelola Sistem |
-| `farm_profile` (atau konfigurasi setara) | Satu profil lahan |
-| `plant_profiles` / threshold config | Preset tanaman dan threshold yang dapat disesuaikan |
+| `users` | Satu akun Pengelola Sistem (`pengelola_sistem`) |
+| `plant_settings` | Satu profil tanaman aktif dan threshold monitoring (`singleton_key="active"`) |
+| `farm_profile` (opsional/mendatang) | Satu profil lahan bila kelak disimpan di DB |
 | `alerts` | Event alert penting bila persistence diperlukan |
 | `pump_commands` / pump state log | Perintah dan status pompa bila diperlukan untuk audit/operasional |
 | `audit_logs` | Aktivitas penting sistem bila diperlukan |
@@ -497,16 +496,18 @@ Endpoint baseline yang tercatat dalam audit (wajib diverifikasi di source aktual
 | GET | `/api/sensor/history` | History sensor |
 | POST | `/api/sensor/reset` | Operasi destruktif; hanya untuk pengujian/maintenance yang dilindungi |
 
-Endpoint tambahan yang mungkin diperlukan setelah audit desain:
+Endpoint yang sudah tersedia pada implementasi aktif selain baseline sensor:
 
-- Auth: login, logout, dan sesi Pengelola Sistem.
-- Farm profile: baca/perbarui satu profil lahan.
-- Threshold: baca/perbarui profil tanaman dan batas parameter.
+- Auth: `GET/POST /login`, `POST /logout`, `GET /api/auth/me`.
+- Threshold & Evaluasi: `GET /settings/thresholds`, `GET/PUT /api/settings/thresholds`, `GET /api/monitoring/status`.
+- Reports: `GET /reports`, `GET /api/reports/monitoring`, `GET /api/reports/monitoring/export.csv`, `GET /api/reports/monitoring/export.pdf`.
+
+Endpoint tambahan yang masih menunggu tahap berikutnya:
+
+- Farm profile: baca/perbarui satu profil lahan (saat ini masih statis/read-only pada dashboard).
 - Alerts: baca/acknowledge alert.
-- Pump: ubah mode, request ON/OFF, baca status/acknowledgment.
-- Device command: endpoint command queue/polling untuk ESP32 bila metode ini dipilih.
-- Developer diagnostics: endpoint read-only untuk status perangkat/sensor/log yang aman.
-- Reports: hasilkan/unduh CSV dan PDF berdasarkan periode.
+- Pump & Device command: ubah mode, request ON/OFF, baca status/acknowledgment setelah hardware siap.
+- Developer diagnostics: Developer Mode 7 ketukan + endpoint diagnostik read-only dan simulator terisolasi.
 
 Endpoint di atas adalah kebutuhan logis, bukan instruksi untuk membuat semuanya sekaligus. Jangan menciptakan kontrak baru sebelum mengaudit route, schema, dan komunikasi firmware yang sudah ada.
 

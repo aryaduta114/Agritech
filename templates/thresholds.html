@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token | default('') }}" />
+  <title>Pengaturan Tanaman &amp; Threshold — RiTx AgriTech</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z'/%3E%3Cpath d='M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'/%3E%3C/svg%3E"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    .sidebar-collapsed { width: 5rem !important; }
+    .sidebar-collapsed .sidebar-label,
+    .sidebar-collapsed .sidebar-brand-text { display: none !important; }
+    .sidebar-collapsed .sidebar-nav-btn { justify-content: center; padding-left: 0.75rem; padding-right: 0.75rem; }
+    .sidebar-collapsed .sidebar-brand-wrap { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-[#111827] dark:text-[#F1F5F9] transition-colors duration-200 antialiased">
+  <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-xs hidden lg:hidden" aria-hidden="true"></div>
+
+  <div class="min-h-screen flex">
+    <aside
+      id="sidebar"
+      aria-label="Sidebar Navigasi"
+      class="fixed inset-y-0 left-0 z-40 w-[272px] shrink-0 bg-white dark:bg-[#131F2E] border-r border-slate-200 dark:border-[#35465B]/70 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-all duration-200 ease-out"
+    >
+      <div>
+        <div class="sidebar-brand-wrap h-16 px-5 flex items-center justify-between border-b border-slate-200/80 dark:border-[#35465B]/60">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22C55E]/25 to-[#22C55E]/10 text-emerald-600 dark:text-[#4ADE80] ring-1 ring-[#22C55E]/40">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+              </svg>
+            </span>
+            <div class="sidebar-brand-text min-w-0">
+              <div class="text-[15px] font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">RiTx AgriTech</div>
+              <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">Smart Farming Platform</div>
+            </div>
+          </div>
+          <button id="mobileSidebarClose" type="button" aria-label="Tutup Menu Sidebar" class="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#B7C5D6] dark:hover:bg-[#243449] cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+          </button>
+        </div>
+
+        <nav aria-label="Navigasi Utama" class="px-3 py-4 space-y-1">
+          <a href="/" title="Dashboard" class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition">
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+            <span class="sidebar-label whitespace-nowrap">Dashboard</span>
+          </a>
+          <a href="/#monitoringSection" title="Monitoring Lingkungan" class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition">
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+            <span class="sidebar-label whitespace-nowrap">Monitoring</span>
+          </a>
+          <a href="/settings/thresholds" aria-current="page" title="Pengaturan Tanaman &amp; Threshold" class="sidebar-nav-btn relative w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#22C55E]/20 via-[#22C55E]/10 to-transparent text-emerald-700 dark:text-[#F1F5F9] transition">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#22C55E] shadow-[0_0_12px_rgba(34,197,94,0.85)]"></span>
+            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+            <span class="sidebar-label truncate">Pengaturan Tanaman &amp; Threshold</span>
+          </a>
+          <a href="/#pumpSection" title="Kontrol Pompa" class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition">
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" /></svg>
+            <span class="sidebar-label whitespace-nowrap">Kontrol Pompa</span>
+          </a>
+          <a href="/reports" title="Laporan Monitoring" class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition">
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+            <span class="sidebar-label whitespace-nowrap">Laporan</span>
+          </a>
+          <button id="aboutSystemBtn" type="button" title="Tentang Sistem" class="sidebar-nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#B7C5D6] hover:bg-slate-100 dark:hover:bg-[#243449]/70 hover:text-slate-900 dark:hover:text-[#F1F5F9] transition cursor-pointer">
+            <svg class="w-5 h-5 shrink-0 text-slate-400 dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+            <span class="sidebar-label whitespace-nowrap">Tentang Sistem</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-slate-200/80 dark:border-[#35465B]/60 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+        <div class="sidebar-label">Prototype Akademik IoT • v1.0.0</div>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 h-16 px-4 sm:px-6 bg-white/95 dark:bg-[#172334]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#35465B]/75 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="mobileSidebarToggle" type="button" aria-label="Buka Menu Navigasi" class="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-slate-600 dark:text-[#F1F5F9] cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+          </button>
+          <button id="desktopSidebarToggle" type="button" aria-label="Ciutkan atau Lebarkan Sidebar" class="hidden lg:inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-slate-600 dark:text-[#F1F5F9] cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+          </button>
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm min-w-0">
+            <a href="/" class="font-medium text-slate-400 dark:text-[#94A3B8] hover:text-emerald-500">RiTx AgriTech</a>
+            <span class="text-slate-300 dark:text-[#35465B]">/</span>
+            <span class="font-semibold text-slate-800 dark:text-[#F1F5F9] truncate">Pengaturan Tanaman &amp; Threshold</span>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="themeToggle" type="button" aria-label="Ubah Tema" aria-pressed="true" class="inline-flex h-10 items-center gap-2 px-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-xs sm:text-sm font-medium text-slate-700 dark:text-[#F1F5F9] cursor-pointer">
+            <span id="themeIcon" aria-hidden="true">🌙</span>
+            <span id="themeLabel" class="hidden sm:inline">Dark</span>
+          </button>
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-xs">
+            <span class="font-semibold text-slate-800 dark:text-[#F1F5F9]">{{ current_user | default('Pengelola Sistem') }}</span>
+            <span class="text-slate-400 dark:text-[#94A3B8]">•</span>
+            <span class="text-emerald-600 dark:text-[#4ADE80]">Pengelola Sistem</span>
+          </div>
+          <form method="post" action="/logout" class="inline-flex">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+            <button type="submit" class="inline-flex h-10 items-center gap-1.5 px-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer">
+              Keluar
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main class="flex-1 px-4 sm:px-6 py-6 max-w-5xl w-full mx-auto space-y-5">
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+              Pengaturan Tanaman &amp; Threshold
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+              Tentukan satu profil tanaman aktif beserta batas minimum dan maksimum parameter monitoring.
+            </p>
+          </div>
+          <span
+            id="configStatusBadge"
+            class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold border {{ 'bg-[#22C55E]/15 text-emerald-700 dark:text-[#4ADE80] border-[#22C55E]/30' if setting.configured else 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' }}"
+          >
+            {{ setting.status_label }}
+          </span>
+        </div>
+
+        <!-- Active Plant Summary Card -->
+        <section class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div>
+            <div class="text-slate-500 dark:text-[#94A3B8] text-xs">Tanaman Aktif</div>
+            <div id="summaryPlantName" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">
+              {{ setting.plant_name if setting.plant_name else 'Belum Dikonfigurasi' }}
+            </div>
+          </div>
+          <div>
+            <div class="text-slate-500 dark:text-[#94A3B8] text-xs">Status Konfigurasi</div>
+            <div id="summaryStatusLabel" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">
+              {{ setting.status_label }}
+            </div>
+          </div>
+          <div>
+            <div class="text-slate-500 dark:text-[#94A3B8] text-xs">Pembaruan Terakhir (WIB)</div>
+            <div id="summaryUpdatedAt" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">
+              {{ setting.updated_at_wib if setting.updated_at_wib else 'Belum pernah disimpan' }}
+            </div>
+          </div>
+        </section>
+
+        <!-- Threshold Form -->
+        <form id="thresholdForm" class="space-y-5">
+          <div id="formFeedback" role="alert" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm"></div>
+
+          <section class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-5 space-y-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-[#B7C5D6]">
+              Profil Tanaman Aktif
+            </h2>
+            <div>
+              <label for="plant_name" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">
+                Nama / Jenis Tanaman
+              </label>
+              <input
+                id="plant_name"
+                name="plant_name"
+                type="text"
+                maxlength="120"
+                required
+                value="{{ setting.plant_name or '' }}"
+                placeholder="Contoh: Cabai Rawit / Tomat / Selada"
+                class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm text-slate-900 dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#22C55E]/50"
+              />
+            </div>
+          </section>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Suhu Udara -->
+            <section class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Suhu Udara</h2>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80]">°C</span>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label for="suhu_min" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Minimum (°C)</label>
+                  <input id="suhu_min" name="suhu_min" type="number" step="0.1" min="-50" max="100" required value="{{ setting.suhu_min if setting.suhu_min is not none else '' }}" placeholder="Contoh: 20.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label for="suhu_max" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Maksimum (°C)</label>
+                  <input id="suhu_max" name="suhu_max" type="number" step="0.1" min="-50" max="100" required value="{{ setting.suhu_max if setting.suhu_max is not none else '' }}" placeholder="Contoh: 32.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+              </div>
+            </section>
+
+            <!-- Kelembapan Udara -->
+            <section class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Kelembapan Udara</h2>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-400">%</span>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label for="kelembapan_udara_min" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Minimum (%)</label>
+                  <input id="kelembapan_udara_min" name="kelembapan_udara_min" type="number" step="0.1" min="0" max="100" required value="{{ setting.kelembapan_udara_min if setting.kelembapan_udara_min is not none else '' }}" placeholder="Contoh: 55.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label for="kelembapan_udara_max" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Maksimum (%)</label>
+                  <input id="kelembapan_udara_max" name="kelembapan_udara_max" type="number" step="0.1" min="0" max="100" required value="{{ setting.kelembapan_udara_max if setting.kelembapan_udara_max is not none else '' }}" placeholder="Contoh: 85.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+              </div>
+            </section>
+
+            <!-- Kelembapan Tanah -->
+            <section class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Kelembapan Tanah</h2>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">%</span>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label for="kelembapan_tanah_min" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Minimum (%)</label>
+                  <input id="kelembapan_tanah_min" name="kelembapan_tanah_min" type="number" step="0.1" min="0" max="100" required value="{{ setting.kelembapan_tanah_min if setting.kelembapan_tanah_min is not none else '' }}" placeholder="Contoh: 40.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label for="kelembapan_tanah_max" class="block text-xs text-slate-500 dark:text-[#B7C5D6] mb-1">Maksimum (%)</label>
+                  <input id="kelembapan_tanah_max" name="kelembapan_tanah_max" type="number" step="0.1" min="0" max="100" required value="{{ setting.kelembapan_tanah_max if setting.kelembapan_tanah_max is not none else '' }}" placeholder="Contoh: 75.0" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Pump Separation Info Box -->
+          <div class="rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-4 text-xs text-slate-600 dark:text-[#B7C5D6] leading-relaxed">
+            <strong class="text-slate-900 dark:text-[#F1F5F9]">Catatan:</strong>
+            Threshold tanaman digunakan untuk mengevaluasi status kondisi monitoring pada dashboard (Normal / Di bawah batas / Di atas batas). Pengaturan ini <strong>tidak mengubah</strong> aturan kontrol pompa AUTO (&lt; 30% ON, &ge; 60% OFF, dan wajib OFF saat FC-37 mendeteksi hujan). Deteksi hujan FC-37 menunggu integrasi hardware.
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button
+              id="resetFormBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-white dark:bg-[#243449] hover:bg-slate-100 dark:hover:bg-[#2C3F57] text-sm font-semibold text-slate-700 dark:text-[#F1F5F9] cursor-pointer"
+            >
+              Reset Form
+            </button>
+            <button
+              id="saveThresholdBtn"
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-slate-950 text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
+            >
+              Simpan
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <!-- Tentang Sistem Modal (Read-Only) -->
+  <div id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="aboutTitle" class="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">Tentang Sistem</h3>
+        <button id="aboutCloseBtn" type="button" aria-label="Tutup Tentang Sistem" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#B7C5D6] dark:hover:bg-slate-800 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs text-slate-600 dark:text-[#B7C5D6] leading-relaxed">
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]"><span>Aplikasi</span><strong class="text-slate-900 dark:text-[#F1F5F9]">RiTx AgriTech</strong></div>
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]"><span>Versi Aplikasi</span><strong class="text-slate-900 dark:text-[#F1F5F9]">1.0.0</strong></div>
+        <div class="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-[#35465B]"><span>Mode Operasional</span><strong class="text-slate-900 dark:text-[#F1F5F9]">Single-Operator Prototype</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const htmlEl = document.documentElement;
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarBackdropEl = document.getElementById('sidebarBackdrop');
+    const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
+    const mobileSidebarClose = document.getElementById('mobileSidebarClose');
+    const desktopSidebarToggle = document.getElementById('desktopSidebarToggle');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+    const aboutSystemBtn = document.getElementById('aboutSystemBtn');
+    const aboutModal = document.getElementById('aboutModal');
+    const aboutCloseBtn = document.getElementById('aboutCloseBtn');
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        htmlEl.classList.add('dark');
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'Dark';
+        themeToggle.setAttribute('aria-pressed', 'true');
+      } else {
+        htmlEl.classList.remove('dark');
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Light';
+        themeToggle.setAttribute('aria-pressed', 'false');
+      }
+      localStorage.setItem('ritx-theme', theme);
+    }
+    applyTheme(localStorage.getItem('ritx-theme') || 'dark');
+    themeToggle.addEventListener('click', () => applyTheme(htmlEl.classList.contains('dark') ? 'light' : 'dark'));
+
+    mobileSidebarToggle.addEventListener('click', () => {
+      sidebarEl.classList.remove('-translate-x-full');
+      sidebarBackdropEl.classList.remove('hidden');
+    });
+    function closeMobile() {
+      sidebarEl.classList.add('-translate-x-full');
+      sidebarBackdropEl.classList.add('hidden');
+    }
+    mobileSidebarClose.addEventListener('click', closeMobile);
+    sidebarBackdropEl.addEventListener('click', closeMobile);
+    if (localStorage.getItem('ritx-sidebar-collapsed') === '1') {
+      sidebarEl.classList.add('sidebar-collapsed');
+    }
+    desktopSidebarToggle.addEventListener('click', () => {
+      sidebarEl.classList.toggle('sidebar-collapsed');
+      localStorage.setItem('ritx-sidebar-collapsed', sidebarEl.classList.contains('sidebar-collapsed') ? '1' : '0');
+    });
+
+    aboutSystemBtn.addEventListener('click', () => { aboutModal.classList.remove('hidden'); closeMobile(); });
+    aboutCloseBtn.addEventListener('click', () => aboutModal.classList.add('hidden'));
+    aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.add('hidden'); });
+
+    let savedSetting = {{ setting | tojson }};
+    const form = document.getElementById('thresholdForm');
+    const feedback = document.getElementById('formFeedback');
+    const saveBtn = document.getElementById('saveThresholdBtn');
+    const resetFormBtn = document.getElementById('resetFormBtn');
+
+    function showFeedback(type, msg) {
+      feedback.textContent = msg;
+      feedback.classList.remove('hidden');
+      if (type === 'success') {
+        feedback.className = 'rounded-xl border border-[#22C55E]/40 bg-[#22C55E]/12 px-4 py-3 text-xs sm:text-sm text-emerald-700 dark:text-[#4ADE80]';
+      } else {
+        feedback.className = 'rounded-xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-200';
+      }
+    }
+
+    function populateForm(data) {
+      document.getElementById('plant_name').value = data.plant_name ?? '';
+      document.getElementById('suhu_min').value = data.suhu_min ?? '';
+      document.getElementById('suhu_max').value = data.suhu_max ?? '';
+      document.getElementById('kelembapan_udara_min').value = data.kelembapan_udara_min ?? '';
+      document.getElementById('kelembapan_udara_max').value = data.kelembapan_udara_max ?? '';
+      document.getElementById('kelembapan_tanah_min').value = data.kelembapan_tanah_min ?? '';
+      document.getElementById('kelembapan_tanah_max').value = data.kelembapan_tanah_max ?? '';
+
+      document.getElementById('summaryPlantName').textContent = data.plant_name || 'Belum Dikonfigurasi';
+      document.getElementById('summaryStatusLabel').textContent = data.status_label;
+      document.getElementById('summaryUpdatedAt').textContent = data.updated_at_wib || 'Belum pernah disimpan';
+      const badge = document.getElementById('configStatusBadge');
+      badge.textContent = data.status_label;
+      badge.className = data.configured
+        ? 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold border bg-[#22C55E]/15 text-emerald-700 dark:text-[#4ADE80] border-[#22C55E]/30'
+        : 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    }
+
+    resetFormBtn.addEventListener('click', () => {
+      populateForm(savedSetting);
+      feedback.classList.add('hidden');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      feedback.classList.add('hidden');
+
+      const payload = {
+        plant_name: document.getElementById('plant_name').value.trim(),
+        suhu_min: Number(document.getElementById('suhu_min').value),
+        suhu_max: Number(document.getElementById('suhu_max').value),
+        kelembapan_udara_min: Number(document.getElementById('kelembapan_udara_min').value),
+        kelembapan_udara_max: Number(document.getElementById('kelembapan_udara_max').value),
+        kelembapan_tanah_min: Number(document.getElementById('kelembapan_tanah_min').value),
+        kelembapan_tanah_max: Number(document.getElementById('kelembapan_tanah_max').value),
+      };
+
+      if (!payload.plant_name) {
+        showFeedback('error', 'Nama/jenis tanaman wajib diisi.');
+        return;
+      }
+      if (payload.suhu_min >= payload.suhu_max) {
+        showFeedback('error', 'Suhu minimum harus lebih kecil daripada suhu maksimum.');
+        return;
+      }
+      if (payload.kelembapan_udara_min >= payload.kelembapan_udara_max) {
+        showFeedback('error', 'Kelembapan udara minimum harus lebih kecil daripada maksimum.');
+        return;
+      }
+      if (payload.kelembapan_tanah_min >= payload.kelembapan_tanah_max) {
+        showFeedback('error', 'Kelembapan tanah minimum harus lebih kecil daripada maksimum.');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      try {
+        const res = await fetch('/api/settings/thresholds', {
+          method: 'PUT',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = Array.isArray(data.detail)
+            ? data.detail.map((d) => d.msg).join('; ')
+            : (data.detail || 'Gagal menyimpan pengaturan threshold.');
+          showFeedback('error', msg);
+          return;
+        }
+        savedSetting = data;
+        populateForm(data);
+        showFeedback('success', 'Pengaturan tanaman dan threshold berhasil disimpan.');
+      } catch (err) {
+        showFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan konfigurasi.');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

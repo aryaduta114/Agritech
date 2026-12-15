@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import Base, get_db
 from app.main import app
+from app.models.plant_setting import PlantSetting  # noqa: F401
 from app.models.sensor import SensorLatest, SensorReading
 from app.models.user import User  # noqa: F401
 from app.schemas.sensor import SensorCreate
@@ -60,7 +61,7 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
                 SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
                 FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings', 'users')
+                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings', 'users', 'plant_settings')
                 """
             )
         ).fetchall()
@@ -72,6 +73,8 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
     assert table_info["sensor_readings"][1].startswith("utf8mb4")
     assert table_info["users"][0] == "InnoDB"
     assert table_info["users"][1].startswith("utf8mb4")
+    assert table_info["plant_settings"][0] == "InnoDB"
+    assert table_info["plant_settings"][1].startswith("utf8mb4")
 
 
 def test_mysql_endpoint_snapshot_history_60s_and_dashboard(
