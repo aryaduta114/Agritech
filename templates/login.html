@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — RiTx AgriTech</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z'/%3E%3Cpath d='M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'/%3E%3C/svg%3E"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-[#111827] text-[#F1F5F9] flex items-center justify-center p-4 antialiased">
+  <div class="w-full max-w-md space-y-6">
+    <div class="text-center space-y-2">
+      <div class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#22C55E]/15 text-[#4ADE80] ring-1 ring-[#22C55E]/35 shadow-[0_0_24px_rgba(34,197,94,0.2)]">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">RiTx AgriTech</h1>
+      <p class="text-sm text-[#B7C5D6]">Masuk sebagai Pengelola Sistem</p>
+    </div>
+
+    <div class="rounded-2xl border border-[#35465B] bg-[#1C2A3C] p-6 sm:p-7 shadow-xl space-y-5">
+      {% if error %}
+      <div
+        role="alert"
+        class="rounded-xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs sm:text-sm text-rose-200"
+      >
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="/login" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+        <div class="space-y-1.5">
+          <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-[#B7C5D6]">
+            Username
+          </label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            required
+            placeholder="Masukkan username Pengelola Sistem"
+            class="w-full h-11 px-3.5 rounded-xl border border-[#35465B] bg-[#243449] text-sm text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#22C55E]/50 focus:border-[#22C55E] transition"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-[#B7C5D6]">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="Masukkan password"
+            class="w-full h-11 px-3.5 rounded-xl border border-[#35465B] bg-[#243449] text-sm text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#22C55E]/50 focus:border-[#22C55E] transition"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full h-11 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] active:bg-[#15803D] text-slate-950 font-semibold text-sm shadow-sm transition cursor-pointer"
+        >
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-[#35465B]/70 text-[11px] text-[#94A3B8] leading-relaxed">
+        Prototype IoT jaringan lokal tepercaya • Akses terbatas untuk satu akun Pengelola Sistem.
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -103,10 +103,15 @@ def create_sensor_reading(
     return _snapshot_to_out(snapshot), should_record
 
 
-def get_latest_sensor_snapshot(db: Session) -> SensorLatestResponse:
-    """Return only the latest sensor snapshot (read-only)."""
+def get_latest_sensor_snapshot(
+    db: Session,
+    device_id: str | None = None,
+) -> SensorLatestResponse:
+    """Return only the latest sensor snapshot for the configured device (read-only)."""
+    target_device = (device_id or settings.DEFAULT_DEVICE_ID).strip() or settings.DEFAULT_DEVICE_ID
     latest_snapshot = (
         db.query(SensorLatest)
+        .filter(SensorLatest.device_id == target_device)
         .order_by(SensorLatest.updated_at.desc(), SensorLatest.id.desc())
         .first()
     )
@@ -115,6 +120,7 @@ def get_latest_sensor_snapshot(db: Session) -> SensorLatestResponse:
 
     latest_history = (
         db.query(SensorReading)
+        .filter(SensorReading.device_id == target_device)
         .order_by(SensorReading.id.desc())
         .first()
     )
@@ -126,15 +132,19 @@ def get_latest_sensor_snapshot(db: Session) -> SensorLatestResponse:
 def get_sensor_history(
     db: Session,
     limit: int = settings.HISTORY_LIMIT,
+    device_id: str | None = None,
 ) -> SensorHistoryResponse:
-    """Return latest snapshot and recent history ordered oldest to newest (read-only)."""
+    """Return latest snapshot and recent history for the configured device (read-only)."""
+    target_device = (device_id or settings.DEFAULT_DEVICE_ID).strip() or settings.DEFAULT_DEVICE_ID
     latest_snapshot = (
         db.query(SensorLatest)
+        .filter(SensorLatest.device_id == target_device)
         .order_by(SensorLatest.updated_at.desc(), SensorLatest.id.desc())
         .first()
     )
     rows = (
         db.query(SensorReading)
+        .filter(SensorReading.device_id == target_device)
         .order_by(SensorReading.id.desc())
         .limit(limit)
         .all()

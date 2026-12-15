@@ -20,7 +20,20 @@ class Settings(BaseSettings):
     HISTORY_LIMIT: int = 20
     HISTORY_INTERVAL_SECONDS: int = 60
 
+    SESSION_SECRET_KEY: str | None = None
+    SESSION_COOKIE_NAME: str = "ritx_session"
+    SESSION_MAX_AGE_SECONDS: int = 28800
+    SESSION_COOKIE_SECURE: bool = False
+    CORS_ALLOW_ORIGINS: str = ""
+    LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 300
+
     TEMPLATES_DIR: Path = BASE_DIR / "templates"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse explicit comma-separated CORS origins (empty by default)."""
+        return [origin.strip() for origin in self.CORS_ALLOW_ORIGINS.split(",") if origin.strip()]
 
     model_config = SettingsConfigDict(
         env_file=".env",

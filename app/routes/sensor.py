@@ -13,6 +13,7 @@ from app.services import (
     create_sensor_reading,
     get_latest_sensor_snapshot,
     get_sensor_history,
+    require_authenticated_csrf_api,
     reset_sensor_readings,
 )
 
@@ -28,7 +29,7 @@ def receive_sensor_data(
     payload: SensorCreate,
     db: Session = Depends(get_db),
 ) -> SensorCreateResponse:
-    """Receive sensor JSON payload from ESP32 or simulator and store in database."""
+    """Receive sensor JSON payload from ESP32 on trusted local network without browser session."""
     snapshot_out, history_recorded = create_sensor_reading(db, payload)
     return SensorCreateResponse(
         status="ok",
@@ -56,6 +57,7 @@ def read_sensor_history(
 @router.post("/reset", response_model=ResetResponse)
 def reset_sensor_data(
     db: Session = Depends(get_db),
+    _: dict = Depends(require_authenticated_csrf_api),
 ) -> ResetResponse:
-    """Clear all sensor readings from database to reset dashboard state."""
+    """Clear all sensor readings from database (requires Pengelola Sistem session + CSRF)."""
     return reset_sensor_readings(db)

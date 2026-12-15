@@ -1,4 +1,5 @@
 import os
+import re
 import sqlite3
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
@@ -12,7 +13,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.models.sensor import SensorLatest, SensorReading
+from app.models.user import User  # noqa: F401
 from app.schemas.sensor import SensorCreate
+from app.services.auth_service import bootstrap_single_user
 from app.services.sensor_service import create_sensor_reading
 from scripts.migrate_sqlite_to_mysql import migrate
 
@@ -57,7 +60,7 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
                 SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
                 FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings')
+                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings', 'users')
                 """
             )
         ).fetchall()
@@ -67,6 +70,8 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
     assert table_info["sensor_latest"][1].startswith("utf8mb4")
     assert table_info["sensor_readings"][0] == "InnoDB"
     assert table_info["sensor_readings"][1].startswith("utf8mb4")
+    assert table_info["users"][0] == "InnoDB"
+    assert table_info["users"][1].startswith("utf8mb4")
 
 
 def test_mysql_endpoint_snapshot_history_60s_and_dashboard(
@@ -122,13 +127,36 @@ def test_mysql_endpoint_snapshot_history_60s_and_dashboard(
         assert payload["latest"]["kelembapan_tanah"] == 59.0
         assert len(payload["history"]) == 2
 
-    # 4. Dashboard HTML renders cleanly
+    # 4. Authenticate as single operator and verify dashboard HTML renders cleanly
+    with SessionLocal() as db:
+        bootstrap_single_user(db, "mysql_operator", "MysqlTestPass123!")
+
+    login_page = mysql_client.get("/login")
+    assert login_page.status_code == 200
+    csrf_match = re.search(r'name="csrf_token"\s+value="([^"]+)"', login_page.text)
+    assert csrf_match is not None
+    login_res = mysql_client.post(
+        "/login",
+        data={
+            "username": "mysql_operator",
+            "password": "MysqlTestPass123!",
+            "csrf_token": csrf_match.group(1),
+        },
+        follow_redirects=False,
+    )
+    assert login_res.status_code == 303
+
     dash = mysql_client.get("/")
     assert dash.status_code == 200
     assert "RiTx Monitoring" in dash.text
+    meta_match = re.search(r'<meta name="csrf-token" content="([^"]+)"', dash.text)
+    assert meta_match is not None
 
-    # 5. Reset clears both tables in MySQL
-    reset_res = mysql_client.post("/api/sensor/reset")
+    # 5. Reset requires authenticated session + CSRF and clears both tables in MySQL
+    reset_res = mysql_client.post(
+        "/api/sensor/reset",
+        headers={"X-CSRF-Token": meta_match.group(1)},
+    )
     assert reset_res.status_code == 200
     with SessionLocal() as db:
         assert db.query(SensorLatest).count() == 0

@@ -98,7 +98,7 @@ def main():
         except OSError as e:
             print("Gagal koneksi / kirim data:", e)
 
-        time.sleep(2)
+        time.sleep(5)
 
 
 if __name__ == "__main__":

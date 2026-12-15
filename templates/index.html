@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token | default('') }}" />
   <title>RiTx AgriTech — RiTx Monitoring Dashboard</title>
   <link
     rel="icon"
@@ -398,20 +399,37 @@
             </svg>
           </button>
 
-          <!-- Honest Prototype Identity Pill (No fake authenticated user) -->
+          <!-- Authenticated Operator Identity + Logout -->
           <div class="hidden md:flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449]">
             <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#22C55E]/15 text-emerald-600 dark:text-[#4ADE80]">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="4" width="16" height="16" rx="2" />
-                <rect x="9" y="9" width="6" height="6" />
-                <path d="M15 2v2M9 2v2M20 15h2M20 9h2M15 20v2M9 20v2M2 15h2M2 9h2" />
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
               </svg>
             </span>
             <div class="leading-tight">
-              <div class="text-xs font-semibold text-slate-800 dark:text-[#F1F5F9]">Mode Prototype</div>
-              <div class="text-[11px] text-slate-500 dark:text-[#B7C5D6]">Akses Lokal</div>
+              <div class="text-xs font-semibold text-slate-800 dark:text-[#F1F5F9]">{{ current_user | default('Pengelola Sistem') }}</div>
+              <div class="text-[11px] text-slate-500 dark:text-[#B7C5D6]">Pengelola Sistem</div>
             </div>
           </div>
+
+          <form method="post" action="/logout" class="inline-flex">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+            <button
+              id="logoutBtn"
+              type="submit"
+              aria-label="Keluar dari sesi"
+              title="Keluar"
+              class="inline-flex h-10 items-center gap-1.5 px-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] hover:text-rose-600 dark:hover:text-rose-300 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span class="hidden sm:inline">Keluar</span>
+            </button>
+          </form>
         </div>
       </header>
 
@@ -1027,9 +1045,12 @@
         <button
           id="simulateBtn"
           type="button"
-          class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60"
+          disabled
+          aria-disabled="true"
+          title="Simulator terisolasi belum tersedia hingga tahap Developer Mode"
+          class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-100 dark:bg-[#243449] text-slate-400 dark:text-[#94A3B8] text-xs sm:text-sm font-semibold opacity-70 cursor-not-allowed"
         >
-          <span>+ Simulasi Data Sensor</span>
+          <span>Simulasi Data (Menunggu Developer Mode Terisolasi)</span>
         </button>
 
         <button
@@ -1727,36 +1748,10 @@
       }
     }
 
-    simulateBtn.addEventListener('click', async () => {
-      simulateBtn.disabled = true;
-      const originalText = simulateBtn.textContent;
-      simulateBtn.textContent = 'Mengirim...';
-
-      const dummyPayload = {
-        device_id: 'ritx-node-01',
-        suhu_udara: Number((26 + Math.random() * 6).toFixed(1)),
-        kelembapan_udara: Number((60 + Math.random() * 20).toFixed(1)),
-        kelembapan_tanah: Number((40 + Math.random() * 40).toFixed(1)),
-      };
-
-      try {
-        const res = await fetch('/api/sensor', {
-          method: 'POST',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(dummyPayload),
-        });
-        if (res.ok) {
-          await fetchLatestSnapshot();
-          showToast('Payload simulasi berhasil dikirim.');
-        }
-      } catch (err) {
-        console.error('Gagal mengirim simulasi data:', err);
-      } finally {
-        simulateBtn.disabled = false;
-        simulateBtn.textContent = originalText;
-      }
-    });
+    function getCsrfToken() {
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      return meta ? meta.getAttribute('content') || '' : '';
+    }
 
     resetBtn.addEventListener('click', async () => {
       resetBtn.disabled = true;
@@ -1767,12 +1762,21 @@
         const res = await fetch('/api/sensor/reset', {
           method: 'POST',
           cache: 'no-store',
+          headers: {
+            'X-CSRF-Token': getCsrfToken(),
+          },
         });
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
         if (res.ok) {
           clearLiveChartBuffer();
           await fetchLatestSnapshot();
           closeDevToolsModal();
           showToast('Semua data sensor berhasil direset.');
+        } else {
+          showToast('Reset data ditolak atau gagal diverifikasi.');
         }
       } catch (err) {
         console.error('Gagal mereset data sensor:', err);

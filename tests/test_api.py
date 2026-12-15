@@ -1,3 +1,4 @@
+import re
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.schemas.sensor import SensorCreate
+from app.services.auth_service import bootstrap_single_user
 from app.services.sensor_service import create_sensor_reading
 
 
@@ -44,7 +46,36 @@ def client(db_session_factory) -> Generator[TestClient, None, None]:
     app.dependency_overrides.clear()
 
 
-def test_dashboard_and_health(client: TestClient) -> None:
+def _login_test_operator(client: TestClient, db_session_factory) -> str:
+    """Create a test pengelola_sistem account, log in, and return dashboard CSRF token."""
+    with db_session_factory() as db:
+        bootstrap_single_user(db, "operator_test", "OperatorPass123!")
+
+    login_page = client.get("/login")
+    assert login_page.status_code == 200
+    match = re.search(r'name="csrf_token"\s+value="([^"]+)"', login_page.text)
+    assert match is not None
+    login_csrf = match.group(1)
+
+    res = client.post(
+        "/login",
+        data={
+            "username": "operator_test",
+            "password": "OperatorPass123!",
+            "csrf_token": login_csrf,
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    dash = client.get("/")
+    assert dash.status_code == 200
+    meta_match = re.search(r'<meta name="csrf-token" content="([^"]+)"', dash.text)
+    assert meta_match is not None
+    return meta_match.group(1)
+
+
+def test_dashboard_and_health(client: TestClient, db_session_factory) -> None:
+    _login_test_operator(client, db_session_factory)
     res_home = client.get("/")
     assert res_home.status_code == 200
     assert "text/html" in res_home.headers["content-type"]
@@ -205,7 +236,8 @@ def test_history_limit_ordering_and_reset(
     assert data["history"][-1]["id"] == 25
     assert data["latest"]["suhu_udara"] == 45.0
 
-    reset_res = client.post("/api/sensor/reset")
+    csrf_token = _login_test_operator(client, db_session_factory)
+    reset_res = client.post("/api/sensor/reset", headers={"X-CSRF-Token": csrf_token})
     assert reset_res.status_code == 200
     assert reset_res.json() == {
         "status": "ok",

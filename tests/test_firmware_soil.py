@@ -108,7 +108,7 @@ def test_firmware_stability_parameters() -> None:
     fw_text = (
         Path(__file__).resolve().parent.parent / "firmware" / "main.py"
     ).read_text(encoding="utf-8")
-    assert "time.sleep(2)" in fw_text
+    assert "time.sleep(5)" in fw_text
     assert "timeout=3" in fw_text
     assert "res.close()" in fw_text
     assert "last_suhu" in fw_text
