@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Tentang Sistem</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Informasi resmi prototype akademik RiTx AgriTech, versi aplikasi, kesiapan perangkat, dan rencana Developer Mode.
+    </p>
+  </div>
+  <span
+    id="appVersionLabel"
+    class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30 font-mono"
+  >
+    v{{ app_version | default('1.0.0') }}
+  </span>
+</div>
+
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- Application Profile -->
+  <article class="glass-card lg:col-span-6 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-[#4ADE80] border border-emerald-500/30">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+        </svg>
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">RiTx AgriTech Prototype</h2>
+        <p class="text-xs text-slate-500 dark:text-[#94A3B8]">Sistem Monitoring Pertanian Berbasis IoT (Single-Operator Scope)</p>
+      </div>
+    </div>
+
+    <div class="space-y-2.5 text-xs sm:text-sm">
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Versi Aplikasi</span>
+        <span class="font-semibold font-mono text-slate-900 dark:text-[#F1F5F9]">{{ app_version | default('1.0.0') }}</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Role &amp; Operator</span>
+        <span class="font-semibold text-slate-900 dark:text-[#F1F5F9]">{{ current_user | default('Pengelola Sistem') }} (pengelola_sistem)</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Node Perangkat Default</span>
+        <span class="font-semibold font-mono text-slate-900 dark:text-[#F1F5F9]">{{ device_id | default('ritx-node-01') }}</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Arsitektur Web</span>
+        <span class="font-medium text-slate-800 dark:text-[#F1F5F9]">FastAPI + Jinja2 + Tailwind + Chart.js</span>
+      </div>
+      <div class="flex items-center justify-between py-2">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Database &amp; Zona Waktu</span>
+        <span class="font-medium text-slate-800 dark:text-[#F1F5F9]">MySQL (UTC storage → Asia/Jakarta)</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- Hardware Readiness -->
+  <article class="glass-card lg:col-span-6 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Kesiapan Hardware Prototype</h2>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]">ESP32 DevKit V1</span>
+    </div>
+
+    <div class="space-y-2.5 text-xs sm:text-sm">
+      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449]">
+        <div>
+          <div class="font-semibold text-slate-800 dark:text-[#F1F5F9]">DHT11 (Suhu &amp; Kelembapan Udara)</div>
+          <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">GPIO 4 • Terintegrasi ke telemetry backend</div>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30">Aktif</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449]">
+        <div>
+          <div class="font-semibold text-slate-800 dark:text-[#F1F5F9]">Capacitive Soil Moisture v1.2</div>
+          <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">GPIO 34 (ADC) • Terkalibrasi 0–100%</div>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30">Aktif</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449]">
+        <div>
+          <div class="font-semibold text-slate-800 dark:text-[#F1F5F9]">Rain Sensor Module FC-37</div>
+          <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">GPIO 27 terencana • Deteksi hujan biner</div>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Menunggu Hardware</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449]">
+        <div>
+          <div class="font-semibold text-slate-800 dark:text-[#F1F5F9]">Pompa Mini USB DC 3–5V + Driver</div>
+          <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">GPIO 26 terencana • Membutuhkan driver &amp; command channel</div>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Belum Terintegrasi</span>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Developer Mode Roadmap Card -->
+<section class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-3">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Developer Mode (Rencana Tahap Berikutnya)</h2>
+      <p class="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
+        Sesuai spesifikasi v4.0, Developer Mode memiliki status default <strong>OFF</strong> dan belum diaktifkan pada tahap restrukturisasi ini.
+      </p>
+    </div>
+    <span class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B]">
+      Status: OFF (Default)
+    </span>
+  </div>
+  <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-4 text-xs text-slate-600 dark:text-[#B7C5D6] space-y-1.5">
+    <p><strong>Mekanisme Aktivasi Terencana:</strong> Ketuk versi aplikasi sebanyak <strong>7 kali</strong> pada halaman Tentang Sistem disertai konfirmasi dialog, serta dapat dinonaktifkan kembali.</p>
+    <p><strong>Alat Teknis Terencana:</strong> Device Diagnostics, Sensor Diagnostics, Sensor Calibration, Hardware Testing (dengan Emergency OFF), Data Simulator terisolasi, System Logs dengan redaksi secret, dan Advanced Settings.</p>
+  </div>
+</section>
+{% endblock %}

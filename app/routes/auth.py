@@ -13,6 +13,7 @@ from app.core.security import (
     verify_csrf_token,
 )
 from app.database import get_db
+from app.services.activity_service import record_activity
 from app.services.auth_service import (
     authenticate_user,
     get_authenticated_session,
@@ -111,6 +112,13 @@ async def login_submit(request: Request, db: Session = Depends(get_db)) -> Respo
         )
 
     login_rate_limiter.record_success(ip, user.username)
+    record_activity(
+        db,
+        category="auth",
+        action="login_success",
+        description=f"Pengelola Sistem '{user.username}' berhasil login.",
+        source=user.username,
+    )
     session_token, _ = create_session_token(user.username, user.role)
     response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
     response.set_cookie(
@@ -148,6 +156,13 @@ async def logout(request: Request, db: Session = Depends(get_db)) -> Response:
             detail="Token CSRF tidak valid.",
         )
 
+    record_activity(
+        db,
+        category="auth",
+        action="logout",
+        description=f"Pengelola Sistem '{session['sub']}' keluar dari sesi.",
+        source=str(session["sub"]),
+    )
     response = RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(key=settings.SESSION_COOKIE_NAME, path="/")
     return response

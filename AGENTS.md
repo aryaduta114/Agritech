@@ -382,16 +382,17 @@ Ketentuan:
 
 ### 13.3 Menu Mode Normal
 
-Menu utama yang dipertahankan:
+Menu utama multi-page yang dipertahankan pada sidebar:
 
-1. Dashboard.
-2. Monitoring.
-3. Pengaturan Tanaman & Threshold.
-4. Kontrol Pompa.
-5. Laporan.
-6. Tentang Sistem.
+1. Dashboard (`/`).
+2. Monitoring (`/monitoring`).
+3. Kontrol Pompa (`/pump`).
+4. Pengaturan Tanaman & Threshold (`/settings/thresholds`).
+5. Riwayat Aktivitas (`/activities`).
+6. Laporan (`/reports`).
+7. Tentang Sistem (`/about`).
 
-Menu Manajemen Lahan (multi-record) dan Manajemen Pengguna (multi-role Admin) tidak digunakan dan telah dihapus dari navigasi. Informasi lahan tunggal pada dashboard bersifat statis/read-only. Jangan menampilkan menu yang menuju halaman/route palsu.
+Menu Manajemen Lahan (multi-record) dan Manajemen Pengguna (multi-role Admin) tidak digunakan dan telah dihapus dari navigasi. Setiap menu harus membuka halaman aktual (bukan anchor, toast placeholder, atau link palsu). Notifikasi penting ditampilkan melalui ikon lonceng pada topbar di semua halaman terautentikasi.
 
 ### 13.4 Menu Developer Mode
 
@@ -411,17 +412,14 @@ Dashboard yang sudah memakai data aktual harus dikembangkan secara incremental. 
 
 ### 14.1 Dashboard
 
-Dashboard utama menampilkan:
+Dashboard utama (`/`) berfungsi sebagai halaman ringkasan yang menampilkan:
 
-- Empat kartu parameter: suhu udara, kelembapan udara, kelembapan tanah, dan deteksi hujan.
+- Empat kartu ringkasan parameter: suhu udara, kelembapan udara, kelembapan tanah, dan deteksi hujan.
 - Status online/offline ESP32 dan waktu pembaruan terakhir.
-- Grafik real-time dari data sensor yang tersedia.
-- Status dan kontrol pompa serta mode AUTO/MANUAL setelah terintegrasi.
-- Profil/informasi lahan tunggal.
-- Alert penting.
-- Aktivitas terbaru yang benar-benar dicatat.
+- Grafik ringkas real-time dari data sensor yang tersedia.
+- Ringkasan status pompa serta tautan navigasi menuju halaman Monitoring, Kontrol Pompa, dan Laporan.
 
-Jangan menampilkan nilai mockup sebagai data aktual. Jika field sensor belum tersedia, gunakan empty state/status menunggu integrasi.
+Panel Informasi Lahan, Peringatan Penting, dan Aktivitas Terakhir tidak ditampilkan di halaman Dashboard (notifikasi penting tersedia pada notification center di topbar, sedangkan riwayat aktivitas sistem tersedia pada halaman `/activities`). Jangan menampilkan nilai mockup sebagai data aktual. Jika field sensor belum tersedia, gunakan empty state/status menunggu integrasi.
 
 ### 14.2 Grafik dan history
 

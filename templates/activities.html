@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Riwayat Aktivitas</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Catatan kejadian aktual sistem dan operator (login, logout, perubahan threshold, dan operasi sistem). Polling sensor tidak dicatat.
+    </p>
+  </div>
+  <span id="activityTotalBadge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B]">
+    Memuat aktivitas...
+  </span>
+</div>
+
+<!-- Filter Bar -->
+<section class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-5">
+  <form id="activityFilterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+    <div>
+      <label for="activityCategory" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Kategori</label>
+      <select
+        id="activityCategory"
+        name="category"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#243449] border border-slate-200 dark:border-[#35465B] text-sm text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+      >
+        <option value="all">Semua Kategori</option>
+        <option value="auth">Autentikasi</option>
+        <option value="threshold">Tanaman &amp; Threshold</option>
+        <option value="pump">Kontrol Pompa</option>
+        <option value="device">Perangkat ESP32</option>
+        <option value="system">Sistem</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="activityStartDate" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Tanggal Mulai (WIB)</label>
+      <input
+        id="activityStartDate"
+        name="start_date"
+        type="date"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#243449] border border-slate-200 dark:border-[#35465B] text-sm text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+      />
+    </div>
+
+    <div>
+      <label for="activityEndDate" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Tanggal Selesai (WIB)</label>
+      <input
+        id="activityEndDate"
+        name="end_date"
+        type="date"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#243449] border border-slate-200 dark:border-[#35465B] text-sm text-slate-900 dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+      />
+    </div>
+
+    <div class="flex gap-2 lg:col-span-2">
+      <button
+        id="filterActivitiesBtn"
+        type="submit"
+        class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#22C55E] hover:bg-emerald-500 text-slate-950 transition shadow-sm cursor-pointer"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+        </svg>
+        Tampilkan
+      </button>
+      <button
+        id="resetActivityFilterBtn"
+        type="button"
+        class="px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6] hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+      >
+        Reset
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Feedback / States -->
+<div id="activityErrorBox" class="hidden rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200"></div>
+
+<!-- Activity Table -->
+<section class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-200 dark:border-[#35465B] flex items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Log Kejadian Sistem</h2>
+      <p class="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">Maksimal 100 aktivitas terbaru ditampilkan dalam zona waktu Asia/Jakarta (WIB).</p>
+    </div>
+  </div>
+
+  <div id="activityLoadingState" class="p-8 text-center text-sm text-slate-500 dark:text-[#94A3B8]">
+    Memuat catatan aktivitas aktual...
+  </div>
+
+  <div id="activityEmptyState" class="hidden p-10 text-center">
+    <div class="mx-auto h-12 w-12 rounded-2xl bg-slate-100 dark:bg-[#243449] flex items-center justify-center text-slate-400 dark:text-[#94A3B8] mb-3">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </svg>
+    </div>
+    <p class="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">Belum Ada Aktivitas Tercatat</p>
+    <p class="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 max-w-md mx-auto">
+      Tidak ada kejadian sistem yang sesuai dengan filter atau belum ada aktivitas yang dicatat sejak fitur diaktifkan.
+    </p>
+  </div>
+
+  <div id="activityTableWrap" class="hidden overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 dark:divide-[#35465B] text-left">
+      <thead class="bg-slate-50 dark:bg-[#243449]/70 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-[#94A3B8]">
+        <tr>
+          <th scope="col" class="px-5 py-3">Waktu (WIB)</th>
+          <th scope="col" class="px-4 py-3">Kategori</th>
+          <th scope="col" class="px-4 py-3">Deskripsi Kejadian</th>
+          <th scope="col" class="px-5 py-3">Sumber</th>
+        </tr>
+      </thead>
+      <tbody id="activityTableBody" class="divide-y divide-slate-200/80 dark:divide-[#35465B]/70 text-xs sm:text-sm"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const categoryLabels = {
+    auth: 'Autentikasi',
+    threshold: 'Threshold',
+    pump: 'Kontrol Pompa',
+    device: 'Perangkat ESP32',
+    system: 'Sistem',
+  };
+
+  const categoryClasses = {
+    auth: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+    threshold: 'bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border-emerald-500/30',
+    pump: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    device: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+    system: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+  };
+
+  function createTextCell(text, extraClass) {
+    const td = document.createElement('td');
+    td.className = extraClass;
+    td.textContent = text;
+    return td;
+  }
+
+  async function loadActivities() {
+    const category = document.getElementById('activityCategory').value;
+    const startDate = document.getElementById('activityStartDate').value;
+    const endDate = document.getElementById('activityEndDate').value;
+    const errorBox = document.getElementById('activityErrorBox');
+    const loadingEl = document.getElementById('activityLoadingState');
+    const emptyEl = document.getElementById('activityEmptyState');
+    const tableWrap = document.getElementById('activityTableWrap');
+    const tbody = document.getElementById('activityTableBody');
+    const totalBadge = document.getElementById('activityTotalBadge');
+
+    errorBox.classList.add('hidden');
+    loadingEl.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    tableWrap.classList.add('hidden');
+
+    const params = new URLSearchParams();
+    if (category && category !== 'all') params.set('category', category);
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    params.set('limit', '100');
+
+    try {
+      const response = await fetch(`/api/activities?${params.toString()}`, { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail || 'Gagal memuat riwayat aktivitas.');
+      }
+
+      loadingEl.classList.add('hidden');
+      const items = data.items || [];
+      totalBadge.textContent = `${data.total ?? items.length} aktivitas`;
+
+      if (items.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      tbody.innerHTML = '';
+      for (const item of items) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 dark:hover:bg-[#243449]/40 transition-colors';
+
+        const timeTd = createTextCell(
+          item.created_at_wib || window.RiTx.formatFullDateTimeWib(item.created_at_utc) || '--',
+          'px-5 py-3.5 whitespace-nowrap font-mono text-xs text-slate-600 dark:text-[#B7C5D6]'
+        );
+
+        const catTd = document.createElement('td');
+        catTd.className = 'px-4 py-3.5 whitespace-nowrap';
+        const badge = document.createElement('span');
+        const cls = categoryClasses[item.category] || 'bg-slate-500/15 text-slate-600 dark:text-[#B7C5D6] border-slate-500/30';
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}`;
+        badge.textContent = categoryLabels[item.category] || item.category;
+        catTd.appendChild(badge);
+
+        const descTd = document.createElement('td');
+        descTd.className = 'px-4 py-3.5 text-slate-800 dark:text-[#F1F5F9]';
+        const descTitle = document.createElement('div');
+        descTitle.className = 'font-medium';
+        descTitle.textContent = item.description;
+        const actionSub = document.createElement('div');
+        actionSub.className = 'text-[11px] text-slate-500 dark:text-[#94A3B8] mt-0.5 font-mono';
+        actionSub.textContent = item.action;
+        descTd.appendChild(descTitle);
+        descTd.appendChild(actionSub);
+
+        const srcTd = createTextCell(
+          item.source || 'system',
+          'px-5 py-3.5 whitespace-nowrap text-xs text-slate-500 dark:text-[#B7C5D6]'
+        );
+
+        tr.appendChild(timeTd);
+        tr.appendChild(catTd);
+        tr.appendChild(descTd);
+        tr.appendChild(srcTd);
+        tbody.appendChild(tr);
+      }
+      tableWrap.classList.remove('hidden');
+    } catch (error) {
+      loadingEl.classList.add('hidden');
+      totalBadge.textContent = 'Gagal memuat';
+      errorBox.textContent = error.message || 'Terjadi kesalahan saat mengambil data aktivitas.';
+      errorBox.classList.remove('hidden');
+    }
+  }
+
+  document.getElementById('activityFilterForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadActivities();
+  });
+
+  document.getElementById('resetActivityFilterBtn').addEventListener('click', () => {
+    document.getElementById('activityCategory').value = 'all';
+    document.getElementById('activityStartDate').value = '';
+    document.getElementById('activityEndDate').value = '';
+    loadActivities();
+  });
+
+  loadActivities();
+</script>
+{% endblock %}

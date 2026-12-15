@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.security import get_session_secret
 from app.routes import (
+    activity_notifications_router,
     auth_router,
     dashboard_router,
     reports_router,
@@ -43,4 +44,5 @@ app.include_router(auth_router)
 app.include_router(dashboard_router)
 app.include_router(settings_router)
 app.include_router(reports_router)
+app.include_router(activity_notifications_router)
 app.include_router(sensor_router)

@@ -10,11 +10,13 @@ from app.schemas.plant_setting import (
     PlantSettingOut,
     PlantSettingUpdate,
 )
+from app.services.activity_service import record_activity
 from app.services.auth_service import (
     get_authenticated_session,
     require_authenticated_api,
     require_authenticated_csrf_api,
 )
+from app.services.notification_service import sync_sensor_notifications
 from app.services.plant_setting_service import (
     evaluate_monitoring_status,
     get_plant_setting,
@@ -39,6 +41,8 @@ def thresholds_page(request: Request, db: Session = Depends(get_db)) -> Response
         context={
             "csrf_token": session["csrf"],
             "current_user": session["sub"],
+            "active_page": "thresholds",
+            "page_title": "Pengaturan Tanaman & Threshold",
             "setting": setting.model_dump(),
         },
     )
@@ -57,10 +61,27 @@ def read_plant_thresholds(
 def update_plant_thresholds(
     payload: PlantSettingUpdate,
     db: Session = Depends(get_db),
-    _: dict = Depends(require_authenticated_csrf_api),
+    session: dict = Depends(require_authenticated_csrf_api),
 ) -> PlantSettingOut:
     """Update active plant profile and threshold settings (requires session + CSRF)."""
-    return upsert_plant_setting(db, payload)
+    was_configured = get_plant_setting(db).configured
+    updated = upsert_plant_setting(db, payload)
+    action = "threshold_updated" if was_configured else "threshold_created"
+    verb = "memperbarui" if was_configured else "membuat"
+    record_activity(
+        db,
+        category="threshold",
+        action=action,
+        description=(
+            f"Pengelola Sistem {verb} profil tanaman '{updated.plant_name}' "
+            f"(Suhu {updated.suhu_min}-{updated.suhu_max}°C, "
+            f"Udara {updated.kelembapan_udara_min}-{updated.kelembapan_udara_max}%, "
+            f"Tanah {updated.kelembapan_tanah_min}-{updated.kelembapan_tanah_max}%)."
+        ),
+        source=str(session["sub"]),
+    )
+    sync_sensor_notifications(db)
+    return updated
 
 
 @router.get("/api/monitoring/status", response_model=MonitoringEvaluationOut)

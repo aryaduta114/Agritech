@@ -34,6 +34,8 @@ def reports_page(request: Request, db: Session = Depends(get_db)) -> Response:
         context={
             "csrf_token": session["csrf"],
             "current_user": session["sub"],
+            "active_page": "reports",
+            "page_title": "Laporan",
             "default_start_date": today_wib,
             "default_end_date": today_wib,
             "device_id": settings.DEFAULT_DEVICE_ID,

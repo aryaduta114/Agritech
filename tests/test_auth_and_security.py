@@ -278,10 +278,13 @@ def test_simulator_isolated_in_ui_and_cors_wildcard_removed(
 
     dash = client.get("/")
     assert dash.status_code == 200
-    assert 'id="simulateBtn"' in dash.text
-    assert "disabled" in dash.text
-    assert "Simulasi Data (Menunggu Developer Mode Terisolasi)" in dash.text
+    assert 'id="simulateBtn"' not in dash.text
+    assert "Development Tools" not in dash.text
     assert "fetch('/api/sensor'" not in dash.text
+
+    mon = client.get("/monitoring")
+    assert mon.status_code == 200
+    assert "fetch('/api/sensor'" not in mon.text
 
     # No wildcard CORS header returned on cross-origin request
     cors_res = client.get("/health", headers={"Origin": "https://evil.example.com"})

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.database import get_db
 from app.schemas.sensor import (
     ResetResponse,
@@ -13,8 +14,10 @@ from app.services import (
     create_sensor_reading,
     get_latest_sensor_snapshot,
     get_sensor_history,
+    record_activity,
     require_authenticated_csrf_api,
     reset_sensor_readings,
+    sync_sensor_notifications,
 )
 
 router = APIRouter(prefix="/api/sensor", tags=["Sensor"])
@@ -31,6 +34,8 @@ def receive_sensor_data(
 ) -> SensorCreateResponse:
     """Receive sensor JSON payload from ESP32 on trusted local network without browser session."""
     snapshot_out, history_recorded = create_sensor_reading(db, payload)
+    if payload.device_id == settings.DEFAULT_DEVICE_ID:
+        sync_sensor_notifications(db)
     return SensorCreateResponse(
         status="ok",
         data=snapshot_out,
@@ -57,7 +62,15 @@ def read_sensor_history(
 @router.post("/reset", response_model=ResetResponse)
 def reset_sensor_data(
     db: Session = Depends(get_db),
-    _: dict = Depends(require_authenticated_csrf_api),
+    session: dict = Depends(require_authenticated_csrf_api),
 ) -> ResetResponse:
     """Clear all sensor readings from database (requires Pengelola Sistem session + CSRF)."""
-    return reset_sensor_readings(db)
+    result = reset_sensor_readings(db)
+    record_activity(
+        db,
+        category="system",
+        action="sensor_reset",
+        description="Data sensor_latest dan sensor_readings direset oleh Pengelola Sistem.",
+        source=str(session["sub"]),
+    )
+    return result

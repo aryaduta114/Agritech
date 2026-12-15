@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Monitoring Sensor Real-Time</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Detail nilai terbaru, status terhadap threshold tanaman, sumber sensor, dan grafik rolling window untuk node <strong id="monDeviceId" class="font-mono text-emerald-600 dark:text-[#4ADE80]">{{ device_id }}</strong>.
+    </p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <span id="connectionBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#243449] text-slate-700 dark:text-[#F1F5F9] border border-slate-300 dark:border-[#35465B]">
+      <span id="connectionDot" class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+      <span id="connectionText">Menunggu Data</span>
+    </span>
+    <span class="text-xs text-slate-500 dark:text-[#B7C5D6]">Update: <strong id="lastUpdated" class="text-slate-800 dark:text-[#F1F5F9]">-</strong></span>
+  </div>
+</div>
+
+<!-- 4 Detailed Sensor Parameter Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+  <article class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-700 dark:text-[#F1F5F9]">Suhu Udara</h2>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80]">DHT11 (GPIO 4)</span>
+    </div>
+    <div class="flex items-baseline gap-1">
+      <span id="tempValue" class="text-3xl font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">--</span>
+      <span class="text-base font-semibold text-slate-500 dark:text-[#B7C5D6]">°C</span>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <span class="text-slate-500 dark:text-[#94A3B8]">
+        Batas: {{ (plant_setting.suhu_min|string ~ ' – ' ~ plant_setting.suhu_max|string ~ ' °C') if plant_setting.configured else 'Belum dikonfigurasi' }}
+      </span>
+      <span id="tempStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6]">Belum dikonfigurasi</span>
+    </div>
+  </article>
+
+  <article class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-700 dark:text-[#F1F5F9]">Kelembapan Udara</h2>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-400">DHT11 (GPIO 4)</span>
+    </div>
+    <div class="flex items-baseline gap-1">
+      <span id="humidityValue" class="text-3xl font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">--</span>
+      <span class="text-base font-semibold text-slate-500 dark:text-[#B7C5D6]">%</span>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <span class="text-slate-500 dark:text-[#94A3B8]">
+        Batas: {{ (plant_setting.kelembapan_udara_min|string ~ ' – ' ~ plant_setting.kelembapan_udara_max|string ~ ' %') if plant_setting.configured else 'Belum dikonfigurasi' }}
+      </span>
+      <span id="humidityStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6]">Belum dikonfigurasi</span>
+    </div>
+  </article>
+
+  <article class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-700 dark:text-[#F1F5F9]">Kelembapan Tanah</h2>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400">Soil v1.2 (GPIO 34)</span>
+    </div>
+    <div class="flex items-baseline gap-1">
+      <span id="soilValue" class="text-3xl font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">--</span>
+      <span class="text-base font-semibold text-slate-500 dark:text-[#B7C5D6]">%</span>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <span class="text-slate-500 dark:text-[#94A3B8]">
+        Batas: {{ (plant_setting.kelembapan_tanah_min|string ~ ' – ' ~ plant_setting.kelembapan_tanah_max|string ~ ' %') if plant_setting.configured else 'Belum dikonfigurasi' }}
+      </span>
+      <span id="soilStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6]">Belum dikonfigurasi</span>
+    </div>
+  </article>
+
+  <article class="glass-card bg-slate-50 dark:bg-[#1C2A3C]/85 border border-dashed border-slate-300 dark:border-[#35465B] rounded-2xl p-5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-700 dark:text-[#F1F5F9]">Deteksi Hujan</h2>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6]">FC-37 (Rencana GPIO 27)</span>
+    </div>
+    <div class="text-lg font-semibold text-slate-700 dark:text-[#F1F5F9]">Menunggu Integrasi Sensor</div>
+    <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Sensor hujan FC-37 belum terhubung secara fisik ke node ESP32.</p>
+  </article>
+</section>
+
+<!-- Full-Width Monitoring Chart -->
+<section class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-5 sm:p-6 space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F1F5F9]">Grafik Telemetri Real-Time</h2>
+      <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">Rolling window 60 titik data terbaru (polling read-only tiap 3 detik, nilai null ditangani tanpa titik palsu)</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-[#4ADE80] tabular-nums">Suhu: <strong id="chartLiveTemp">--</strong> °C</span>
+      <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-400 tabular-nums">Udara: <strong id="chartLiveHumidity">--</strong> %</span>
+      <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-500/12 text-amber-700 dark:text-amber-400 tabular-nums">Tanah: <strong id="chartLiveSoil">--</strong></span>
+      <span id="chartCount" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] tabular-nums">0 / 60 titik</span>
+    </div>
+  </div>
+
+  <div class="relative h-80 sm:h-96 w-full overflow-hidden">
+    <canvas id="sensorChart"></canvas>
+    <div id="chartEmptyOverlay" class="hidden absolute top-14 sm:top-11 inset-x-3 flex justify-center z-10 pointer-events-none">
+      <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-center bg-slate-100/95 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B] shadow-md max-w-full">
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0"></span>
+        <span>Menunggu pembacaan live baru dari perangkat (offline)</span>
+      </span>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const LATEST_POLL_MS = 3000;
+    const MAX_LIVE_POINTS = 60;
+    let lastLiveTimestamp = null;
+    let sensorChart = null;
+
+    const connectionBadge = document.getElementById('connectionBadge');
+    const connectionDot = document.getElementById('connectionDot');
+    const connectionText = document.getElementById('connectionText');
+    const lastUpdatedEl = document.getElementById('lastUpdated');
+    const tempValueEl = document.getElementById('tempValue');
+    const humidityValueEl = document.getElementById('humidityValue');
+    const soilValueEl = document.getElementById('soilValue');
+    const chartLiveTempEl = document.getElementById('chartLiveTemp');
+    const chartLiveHumidityEl = document.getElementById('chartLiveHumidity');
+    const chartLiveSoilEl = document.getElementById('chartLiveSoil');
+    const chartCountEl = document.getElementById('chartCount');
+    const chartEmptyOverlayEl = document.getElementById('chartEmptyOverlay');
+
+    function initChart() {
+      const ctx = document.getElementById('sensorChart').getContext('2d');
+      const colors = window.RiTx.getChartColors();
+      sensorChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            { label: 'Suhu Udara (°C)', yAxisID: 'yTemp', data: [], borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.14)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 0, pointHoverRadius: 5 },
+            { label: 'Kelembapan Udara (%)', yAxisID: 'yHum', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.14)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 0, pointHoverRadius: 5 },
+            { label: 'Kelembapan Tanah (%)', yAxisID: 'yHum', data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 0, pointHoverRadius: 5, spanGaps: false },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: colors.legend, usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { ticks: { color: colors.tick, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { color: colors.grid } },
+            yTemp: { type: 'linear', position: 'left', min: 0, max: 50, title: { display: true, text: 'Suhu (°C)', color: colors.tick }, ticks: { color: colors.tick, stepSize: 10 }, grid: { color: colors.grid } },
+            yHum: { type: 'linear', position: 'right', min: 0, max: 100, title: { display: true, text: 'Kelembapan (%)', color: colors.tick }, ticks: { color: colors.tick, stepSize: 20 }, grid: { drawOnChartArea: false } },
+          },
+        },
+      });
+    }
+
+    window.onRiTxThemeChange = function () {
+      if (!sensorChart) return;
+      const colors = window.RiTx.getChartColors();
+      sensorChart.options.scales.x.ticks.color = colors.tick;
+      sensorChart.options.scales.x.grid.color = colors.grid;
+      sensorChart.options.scales.yTemp.ticks.color = colors.tick;
+      sensorChart.options.scales.yTemp.grid.color = colors.grid;
+      sensorChart.options.scales.yTemp.title.color = colors.tick;
+      sensorChart.options.scales.yHum.ticks.color = colors.tick;
+      sensorChart.options.scales.yHum.title.color = colors.tick;
+      sensorChart.options.plugins.legend.labels.color = colors.legend;
+      sensorChart.update('none');
+    };
+
+    function syncEmpty() {
+      if (!sensorChart) return;
+      chartEmptyOverlayEl.classList.toggle('hidden', sensorChart.data.labels.length > 0);
+    }
+
+    function pushPoint(latest) {
+      if (!sensorChart || !latest || !latest.created_at || latest.created_at === lastLiveTimestamp) return;
+      const labels = sensorChart.data.labels;
+      labels.push(window.RiTx.formatTimeWib(latest.created_at));
+      sensorChart.data.datasets[0].data.push(Number(latest.suhu_udara));
+      sensorChart.data.datasets[1].data.push(Number(latest.kelembapan_udara));
+      sensorChart.data.datasets[2].data.push(latest.kelembapan_tanah !== null && latest.kelembapan_tanah !== undefined ? Number(latest.kelembapan_tanah) : null);
+      while (labels.length > MAX_LIVE_POINTS) {
+        labels.shift();
+        sensorChart.data.datasets.forEach((ds) => ds.data.shift());
+      }
+      lastLiveTimestamp = latest.created_at;
+      sensorChart.update('none');
+      chartCountEl.textContent = `${labels.length} / ${MAX_LIVE_POINTS} titik`;
+      syncEmpty();
+    }
+
+    async function refreshMonitoring() {
+      try {
+        const [latestRes, evalRes] = await Promise.all([
+          fetch('/api/sensor/latest', { cache: 'no-store' }),
+          fetch('/api/monitoring/status', { cache: 'no-store' }),
+        ]);
+        if (latestRes.ok) {
+          const { latest } = await latestRes.json();
+          if (latest) {
+            document.getElementById('monDeviceId').textContent = latest.device_id;
+            lastUpdatedEl.textContent = window.RiTx.formatFullDateTimeWib(latest.created_at);
+            const t = Number(latest.suhu_udara).toFixed(1);
+            const h = Number(latest.kelembapan_udara).toFixed(1);
+            const hasSoil = latest.kelembapan_tanah !== null && latest.kelembapan_tanah !== undefined;
+            tempValueEl.textContent = t;
+            humidityValueEl.textContent = h;
+            soilValueEl.textContent = hasSoil ? Number(latest.kelembapan_tanah).toFixed(1) : '--';
+            chartLiveTempEl.textContent = t;
+            chartLiveHumidityEl.textContent = h;
+            chartLiveSoilEl.textContent = hasSoil ? `${Number(latest.kelembapan_tanah).toFixed(1)} %` : 'Belum terpasang';
+
+            const ts = window.RiTx.parseUtcTimestamp(latest.created_at);
+            const isOnline = ts !== null && Math.max(0, (Date.now() - ts) / 1000) <= 10;
+            if (isOnline) {
+              connectionBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35';
+              connectionDot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse';
+              connectionText.textContent = 'Sistem ONLINE';
+              pushPoint(latest);
+            } else {
+              connectionBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-400/35';
+              connectionDot.className = 'h-2.5 w-2.5 rounded-full bg-rose-400';
+              connectionText.textContent = 'Sistem OFFLINE';
+              syncEmpty();
+            }
+          } else {
+            syncEmpty();
+          }
+        }
+        if (evalRes.ok) {
+          const evalData = await evalRes.json();
+          window.RiTx.applyEvalBadge(document.getElementById('tempStatusBadge'), evalData.suhu_udara);
+          window.RiTx.applyEvalBadge(document.getElementById('humidityStatusBadge'), evalData.kelembapan_udara);
+          window.RiTx.applyEvalBadge(document.getElementById('soilStatusBadge'), evalData.kelembapan_tanah);
+        }
+      } catch (err) {
+        console.error('Gagal memperbarui data monitoring:', err);
+      }
+    }
+
+    initChart();
+    syncEmpty();
+    refreshMonitoring();
+    setInterval(refreshMonitoring, LATEST_POLL_MS);
+  })();
+</script>
+{% endblock %}

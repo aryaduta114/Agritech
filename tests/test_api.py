@@ -94,11 +94,14 @@ def test_dashboard_and_health(client: TestClient, db_session_factory) -> None:
     assert "Menunggu Integrasi Sensor" in res_home.text
     assert "Kontrol Pompa" in res_home.text
     assert "Belum Terintegrasi" in res_home.text
-    assert "Informasi Lahan" in res_home.text
-    assert "Peringatan Penting" in res_home.text
-    assert "Aktivitas Terakhir" in res_home.text
-    assert "Development Tools" in res_home.text
-    assert "resetConfirmBox" in res_home.text
+    assert 'href="/monitoring"' in res_home.text
+    assert 'href="/pump"' in res_home.text
+    assert 'href="/reports"' in res_home.text
+    assert "Informasi Lahan" not in res_home.text
+    assert "Peringatan Penting" not in res_home.text
+    assert "Aktivitas Terakhir" not in res_home.text
+    assert "Development Tools" not in res_home.text
+    assert "resetConfirmBox" not in res_home.text
     assert ">1 Jam<" not in res_home.text
     assert ">7 Hari<" not in res_home.text
 
