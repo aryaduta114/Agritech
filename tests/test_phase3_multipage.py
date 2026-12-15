@@ -151,12 +151,22 @@ def test_dashboard_summary_cleanup_and_dedicated_pages(
     assert 'href="/monitoring"' in dash.text
     assert 'href="/pump"' in dash.text
     assert 'href="/reports"' in dash.text
+    assert 'id="resetChartBtn"' in dash.text
+    assert "Reset Grafik" in dash.text
+    assert "bg-transparent" in dash.text
+    assert "Menunggu data sensor baru..." in dash.text
+    assert "/api/sensor/reset" not in dash.text
 
     mon = client.get("/monitoring")
     assert mon.status_code == 200
     assert "Monitoring Sensor Real-Time" in mon.text
     assert "Menunggu Integrasi Sensor" in mon.text
     assert "/api/monitoring/status" in mon.text
+    assert 'id="resetChartBtn"' in mon.text
+    assert "Reset Grafik" in mon.text
+    assert "bg-transparent" in mon.text
+    assert "Menunggu data sensor baru..." in mon.text
+    assert "/api/sensor/reset" not in mon.text
 
     pump = client.get("/pump")
     assert pump.status_code == 200

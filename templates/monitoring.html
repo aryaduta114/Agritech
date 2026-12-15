@@ -12,12 +12,28 @@
       Detail nilai terbaru, status terhadap threshold tanaman, sumber sensor, dan grafik rolling window untuk node <strong id="monDeviceId" class="font-mono text-emerald-600 dark:text-[#4ADE80]">{{ device_id }}</strong>.
     </p>
   </div>
-  <div class="flex flex-wrap items-center gap-2">
-    <span id="connectionBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#243449] text-slate-700 dark:text-[#F1F5F9] border border-slate-300 dark:border-[#35465B]">
-      <span id="connectionDot" class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
-      <span id="connectionText">Menunggu Data</span>
-    </span>
-    <span class="text-xs text-slate-500 dark:text-[#B7C5D6]">Update: <strong id="lastUpdated" class="text-slate-800 dark:text-[#F1F5F9]">-</strong></span>
+  <div class="flex flex-col sm:items-end gap-1.5 shrink-0">
+    <div class="flex flex-wrap items-center sm:justify-end gap-2">
+      <span id="connectionBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#243449] text-slate-700 dark:text-[#F1F5F9] border border-slate-300 dark:border-[#35465B]">
+        <span id="connectionDot" class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+        <span id="connectionText">Menunggu Data</span>
+      </span>
+      <button
+        id="resetChartBtn"
+        type="button"
+        title="Mulai ulang visualisasi grafik dari data sensor terbaru tanpa menghapus histori database"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-transparent hover:bg-transparent border border-slate-300 dark:border-[#35465B] text-slate-700 dark:text-[#F1F5F9] hover:text-emerald-600 dark:hover:text-[#4ADE80] hover:border-emerald-500/60 dark:hover:border-[#4ADE80]/70 transition cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Reset Grafik</span>
+      </button>
+    </div>
+    <div class="text-xs text-slate-500 dark:text-[#B7C5D6]">
+      Terakhir update: <strong id="lastUpdated" class="text-slate-800 dark:text-[#F1F5F9]">-</strong>
+    </div>
   </div>
 </div>
 
@@ -104,7 +120,7 @@
     <div id="chartEmptyOverlay" class="hidden absolute top-14 sm:top-11 inset-x-3 flex justify-center z-10 pointer-events-none">
       <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-center bg-slate-100/95 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B] shadow-md max-w-full">
         <span class="h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0"></span>
-        <span>Menunggu pembacaan live baru dari perangkat (offline)</span>
+        <span id="chartEmptyText">Menunggu pembacaan live baru dari perangkat (offline)</span>
       </span>
     </div>
   </div>
@@ -116,7 +132,12 @@
   (function () {
     const LATEST_POLL_MS = 3000;
     const MAX_LIVE_POINTS = 60;
+    const DEFAULT_EMPTY_TEXT = 'Menunggu pembacaan live baru dari perangkat (offline)';
+    const RESET_EMPTY_TEXT = 'Menunggu data sensor baru...';
     let lastLiveTimestamp = null;
+    let latestSeenTimestamp = null;
+    let resetAfterTelemetryMs = null;
+    let chartWasManuallyReset = false;
     let sensorChart = null;
 
     const connectionBadge = document.getElementById('connectionBadge');
@@ -131,6 +152,8 @@
     const chartLiveSoilEl = document.getElementById('chartLiveSoil');
     const chartCountEl = document.getElementById('chartCount');
     const chartEmptyOverlayEl = document.getElementById('chartEmptyOverlay');
+    const chartEmptyTextEl = document.getElementById('chartEmptyText');
+    const resetChartBtnEl = document.getElementById('resetChartBtn');
 
     function initChart() {
       const ctx = document.getElementById('sensorChart').getContext('2d');
@@ -176,11 +199,50 @@
 
     function syncEmpty() {
       if (!sensorChart) return;
-      chartEmptyOverlayEl.classList.toggle('hidden', sensorChart.data.labels.length > 0);
+      const isEmpty = sensorChart.data.labels.length === 0;
+      if (isEmpty && chartEmptyTextEl) {
+        chartEmptyTextEl.textContent = chartWasManuallyReset ? RESET_EMPTY_TEXT : DEFAULT_EMPTY_TEXT;
+      }
+      chartEmptyOverlayEl.classList.toggle('hidden', !isEmpty);
+    }
+
+    function clearChartBuffer(manualReset = false) {
+      if (manualReset) {
+        chartWasManuallyReset = true;
+        lastLiveTimestamp = latestSeenTimestamp;
+        const parsedLatestMs = latestSeenTimestamp
+          ? window.RiTx.parseUtcTimestamp(latestSeenTimestamp)
+          : null;
+        resetAfterTelemetryMs = parsedLatestMs !== null ? parsedLatestMs : Date.now();
+      } else {
+        chartWasManuallyReset = false;
+        resetAfterTelemetryMs = null;
+        lastLiveTimestamp = null;
+      }
+      if (!sensorChart) return;
+      sensorChart.data.labels.length = 0;
+      sensorChart.data.datasets.forEach((ds) => { ds.data.length = 0; });
+      sensorChart.update('none');
+      chartCountEl.textContent = `0 / ${MAX_LIVE_POINTS} titik`;
+      syncEmpty();
     }
 
     function pushPoint(latest) {
-      if (!sensorChart || !latest || !latest.created_at || latest.created_at === lastLiveTimestamp) return;
+      if (!sensorChart || !latest || !latest.created_at) {
+        syncEmpty();
+        return;
+      }
+      const ts = window.RiTx.parseUtcTimestamp(latest.created_at);
+      if (latest.created_at === lastLiveTimestamp) {
+        syncEmpty();
+        return;
+      }
+      if (resetAfterTelemetryMs !== null && ts !== null && ts <= resetAfterTelemetryMs) {
+        syncEmpty();
+        return;
+      }
+      chartWasManuallyReset = false;
+      resetAfterTelemetryMs = null;
       const labels = sensorChart.data.labels;
       labels.push(window.RiTx.formatTimeWib(latest.created_at));
       sensorChart.data.datasets[0].data.push(Number(latest.suhu_udara));
@@ -205,6 +267,7 @@
         if (latestRes.ok) {
           const { latest } = await latestRes.json();
           if (latest) {
+            latestSeenTimestamp = latest.created_at || null;
             document.getElementById('monDeviceId').textContent = latest.device_id;
             lastUpdatedEl.textContent = window.RiTx.formatFullDateTimeWib(latest.created_at);
             const t = Number(latest.suhu_udara).toFixed(1);
@@ -231,7 +294,8 @@
               syncEmpty();
             }
           } else {
-            syncEmpty();
+            latestSeenTimestamp = null;
+            clearChartBuffer(false);
           }
         }
         if (evalRes.ok) {
@@ -244,6 +308,10 @@
         console.error('Gagal memperbarui data monitoring:', err);
       }
     }
+
+    resetChartBtnEl?.addEventListener('click', () => {
+      clearChartBuffer(true);
+    });
 
     initChart();
     syncEmpty();
