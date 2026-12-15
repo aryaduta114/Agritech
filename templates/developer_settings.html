@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <div class="flex items-center gap-2">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Advanced Settings</h1>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Developer Mode</span>
+    </div>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Parameter teknis diagnostik yang aman untuk disesuaikan. Tidak menyediakan akses editor <code>.env</code>, kredensial database, SQL bebas, maupun operasi destruktif.
+    </p>
+  </div>
+</div>
+
+<div id="advFeedback" role="alert" class="hidden rounded-2xl border px-4 py-3 text-xs sm:text-sm"></div>
+
+<form id="advSettingsForm" class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-5 max-w-3xl">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div>
+      <label for="stale_threshold_seconds" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Batas Stale Diagnostik (detik)</label>
+      <input id="stale_threshold_seconds" type="number" min="5" max="120" required value="{{ adv_settings.stale_threshold_seconds }}" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+      <p class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">Rentang: 5 – 120 detik</p>
+    </div>
+    <div>
+      <label for="dashboard_poll_ms" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Interval Referensi Polling (ms)</label>
+      <input id="dashboard_poll_ms" type="number" min="1000" max="30000" step="500" required value="{{ adv_settings.dashboard_poll_ms }}" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+      <p class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">Rentang: 1000 – 30000 ms</p>
+    </div>
+    <div>
+      <label for="log_retention_limit" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Batas Tampilan System Logs</label>
+      <input id="log_retention_limit" type="number" min="50" max="500" required value="{{ adv_settings.log_retention_limit }}" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+      <p class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">Rentang: 50 – 500 entri</p>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-4 text-xs text-slate-600 dark:text-[#B7C5D6]">
+    <strong>Catatan Keamanan:</strong> Kredensial aplikasi, secret session, Wi-Fi, serta konfigurasi database tidak dapat dilihat atau diubah melalui antarmuka web. Untuk keluar dari Developer Mode, gunakan tombol <strong>Nonaktifkan Mode Developer</strong> di bagian paling bawah sidebar.
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <span class="text-xs text-slate-500 dark:text-[#94A3B8]">
+      Pembaruan terakhir: <strong id="advUpdatedAt">{{ adv_settings.updated_at_wib or 'Default sistem' }}</strong>
+    </span>
+    <button id="openAdvConfirmBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#22C55E] hover:bg-emerald-500 text-slate-950 text-xs sm:text-sm font-semibold cursor-pointer">
+      Simpan Pengaturan
+    </button>
+  </div>
+</form>
+
+<!-- Confirmation Dialog -->
+<div id="advConfirmModal" role="dialog" aria-modal="true" aria-labelledby="advConfirmTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+  <div class="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-6 shadow-2xl space-y-4">
+    <h3 id="advConfirmTitle" class="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">Konfirmasi Simpan Advanced Settings</h3>
+    <p class="text-xs text-slate-600 dark:text-[#B7C5D6] leading-relaxed">
+      Apakah Anda yakin ingin memperbarui parameter diagnostik berikut? Perubahan akan dicatat di Riwayat Aktivitas.
+    </p>
+    <div class="flex items-center justify-end gap-2">
+      <button id="cancelAdvBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] cursor-pointer">Batal</button>
+      <button id="confirmAdvBtn" type="button" class="px-4 py-2 rounded-xl bg-[#22C55E] hover:bg-emerald-500 text-slate-950 text-xs font-semibold cursor-pointer disabled:opacity-60">Ya, Simpan</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById('advSettingsForm');
+  const modal = document.getElementById('advConfirmModal');
+  const feedback = document.getElementById('advFeedback');
+  const confirmBtn = document.getElementById('confirmAdvBtn');
+  let pendingPayload = null;
+
+  function showAdvFeedback(type, msg) {
+    feedback.textContent = msg;
+    feedback.classList.remove('hidden');
+    feedback.className = type === 'success'
+      ? 'rounded-2xl border border-[#22C55E]/40 bg-[#22C55E]/12 px-4 py-3 text-xs sm:text-sm text-emerald-700 dark:text-[#4ADE80]'
+      : 'rounded-2xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-200';
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    feedback.classList.add('hidden');
+    pendingPayload = {
+      stale_threshold_seconds: Number(document.getElementById('stale_threshold_seconds').value),
+      dashboard_poll_ms: Number(document.getElementById('dashboard_poll_ms').value),
+      log_retention_limit: Number(document.getElementById('log_retention_limit').value),
+    };
+    modal.classList.remove('hidden');
+  });
+
+  document.getElementById('cancelAdvBtn').addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+  confirmBtn.addEventListener('click', async () => {
+    if (!pendingPayload) return;
+    confirmBtn.disabled = true;
+    try {
+      const res = await fetch('/api/developer/settings', {
+        method: 'PUT',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.RiTx.getCsrfToken(),
+        },
+        body: JSON.stringify(pendingPayload),
+      });
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      if (res.status === 403) { window.location.href = '/about'; return; }
+      const data = await res.json();
+      modal.classList.add('hidden');
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Gagal menyimpan pengaturan.');
+        showAdvFeedback('error', msg);
+        return;
+      }
+      document.getElementById('advUpdatedAt').textContent = data.updated_at_wib || '-';
+      showAdvFeedback('success', 'Advanced Settings berhasil disimpan.');
+    } catch (err) {
+      modal.classList.add('hidden');
+      showAdvFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan Advanced Settings.');
+    } finally {
+      confirmBtn.disabled = false;
+    }
+  });
+</script>
+{% endblock %}

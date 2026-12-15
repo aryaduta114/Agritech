@@ -5,15 +5,17 @@
   <div>
     <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Tentang Sistem</h1>
     <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
-      Informasi resmi prototype akademik RiTx AgriTech, versi aplikasi, kesiapan perangkat, dan rencana Developer Mode.
+      Informasi resmi prototype akademik RiTx AgriTech, versi aplikasi, kesiapan perangkat, dan status Developer Mode.
     </p>
   </div>
-  <span
+  <button
     id="appVersionLabel"
-    class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30 font-mono"
+    type="button"
+    title="Versi Aplikasi RiTx AgriTech"
+    class="self-start sm:self-auto px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30 font-mono select-none cursor-pointer transition active:scale-95"
   >
     v{{ app_version | default('1.0.0') }}
-  </span>
+  </button>
 </div>
 
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -35,7 +37,13 @@
     <div class="space-y-2.5 text-xs sm:text-sm">
       <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
         <span class="text-slate-500 dark:text-[#B7C5D6]">Versi Aplikasi</span>
-        <span class="font-semibold font-mono text-slate-900 dark:text-[#F1F5F9]">{{ app_version | default('1.0.0') }}</span>
+        <button
+          id="appVersionRowTrigger"
+          type="button"
+          class="font-semibold font-mono text-slate-900 dark:text-[#F1F5F9] select-none cursor-pointer hover:text-emerald-600 dark:hover:text-[#4ADE80] transition"
+        >
+          {{ app_version | default('1.0.0') }}
+        </button>
       </div>
       <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
         <span class="text-slate-500 dark:text-[#B7C5D6]">Role &amp; Operator</span>
@@ -99,22 +107,137 @@
   </article>
 </section>
 
-<!-- Developer Mode Roadmap Card -->
+<!-- Developer Mode Info & 7-Tap Activation Status -->
 <section class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-3">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
     <div>
-      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Developer Mode (Rencana Tahap Berikutnya)</h2>
+      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Developer Mode</h2>
       <p class="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
-        Sesuai spesifikasi v4.0, Developer Mode memiliki status default <strong>OFF</strong> dan belum diaktifkan pada tahap restrukturisasi ini.
+        Alat diagnostik dan simulasi teknis terisolasi khusus Pengelola Sistem (default <strong>OFF</strong>).
       </p>
     </div>
+    {% if developer_mode_enabled %}
+    <span class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30">
+      Status: AKTIF
+    </span>
+    {% else %}
     <span class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#243449] text-slate-600 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B]">
       Status: OFF (Default)
     </span>
+    {% endif %}
   </div>
+
+  <div id="devTapHint" role="status" class="hidden rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:text-[#4ADE80]"></div>
+
   <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-4 text-xs text-slate-600 dark:text-[#B7C5D6] space-y-1.5">
-    <p><strong>Mekanisme Aktivasi Terencana:</strong> Ketuk versi aplikasi sebanyak <strong>7 kali</strong> pada halaman Tentang Sistem disertai konfirmasi dialog, serta dapat dinonaktifkan kembali.</p>
-    <p><strong>Alat Teknis Terencana:</strong> Device Diagnostics, Sensor Diagnostics, Sensor Calibration, Hardware Testing (dengan Emergency OFF), Data Simulator terisolasi, System Logs dengan redaksi secret, dan Advanced Settings.</p>
+    {% if developer_mode_enabled %}
+    <p><strong>Developer Mode sedang aktif.</strong> Seluruh 7 menu diagnostik tersedia di sidebar. Untuk menonaktifkan, gunakan tombol <strong>Nonaktifkan Mode Developer</strong> di bagian paling bawah sidebar.</p>
+    {% else %}
+    <p><strong>Mekanisme Aktivasi:</strong> Ketuk versi aplikasi sebanyak <strong>7 kali</strong> pada halaman Tentang Sistem, lalu konfirmasi melalui dialog aktivasi.</p>
+    <p><strong>Alat Teknis Saat Aktif:</strong> Device Diagnostics, Sensor Diagnostics, Sensor Calibration, Hardware Testing (dengan Emergency OFF), Data Simulator terisolasi, System Logs dengan redaksi secret, dan Advanced Settings.</p>
+    {% endif %}
   </div>
 </section>
+
+{% if not developer_mode_enabled %}
+<!-- Confirmation Modal (7-Tap Developer Mode Activation) -->
+<div id="enableDevModeModal" role="dialog" aria-modal="true" aria-labelledby="enableDevTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+  <div class="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#35465B] bg-white dark:bg-[#1C2A3C] p-6 shadow-2xl space-y-4">
+    <div class="flex items-start gap-3">
+      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-[#4ADE80] border border-emerald-500/30">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>
+      </span>
+      <div>
+        <h3 id="enableDevTitle" class="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">Aktifkan Developer Mode?</h3>
+        <p class="text-xs text-slate-600 dark:text-[#B7C5D6] mt-1 leading-relaxed">
+          Anda telah mengetuk versi aplikasi sebanyak 7 kali. Mengaktifkan Developer Mode akan menampilkan 7 menu diagnostik di sidebar. Mode ini dapat dinonaktifkan kembali melalui tombol di bagian paling bawah sidebar.
+        </p>
+      </div>
+    </div>
+    <div id="enableDevError" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200"></div>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button id="cancelEnableDevBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] cursor-pointer">Batal</button>
+      <button id="confirmEnableDevBtn" type="button" class="px-4 py-2 rounded-xl bg-[#22C55E] hover:bg-emerald-500 text-slate-950 text-xs font-semibold cursor-pointer disabled:opacity-60">Aktifkan Developer Mode</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not developer_mode_enabled %}
+<script>
+  (function () {
+    let tapCount = 0;
+    let tapTimer = null;
+    const REQUIRED_TAPS = 7;
+    const tapHint = document.getElementById('devTapHint');
+    const modal = document.getElementById('enableDevModeModal');
+    const cancelBtn = document.getElementById('cancelEnableDevBtn');
+    const confirmBtn = document.getElementById('confirmEnableDevBtn');
+    const errorBox = document.getElementById('enableDevError');
+
+    function handleVersionTap() {
+      tapCount += 1;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => {
+        tapCount = 0;
+        tapHint.classList.add('hidden');
+      }, 4500);
+
+      if (tapCount >= 3 && tapCount < REQUIRED_TAPS) {
+        const remaining = REQUIRED_TAPS - tapCount;
+        tapHint.textContent = `Ketuk ${remaining} kali lagi untuk membuka konfirmasi Developer Mode.`;
+        tapHint.classList.remove('hidden');
+      } else if (tapCount >= REQUIRED_TAPS) {
+        tapCount = 0;
+        clearTimeout(tapTimer);
+        tapHint.classList.add('hidden');
+        errorBox.classList.add('hidden');
+        modal.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('appVersionLabel')?.addEventListener('click', handleVersionTap);
+    document.getElementById('appVersionRowTrigger')?.addEventListener('click', handleVersionTap);
+
+    cancelBtn?.addEventListener('click', () => modal.classList.add('hidden'));
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    confirmBtn?.addEventListener('click', async () => {
+      confirmBtn.disabled = true;
+      errorBox.classList.add('hidden');
+      try {
+        const res = await fetch('/api/developer/mode', {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': window.RiTx.getCsrfToken(),
+          },
+          body: JSON.stringify({ enabled: true }),
+        });
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          errorBox.textContent = data.detail || 'Gagal mengaktifkan Developer Mode.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+        window.location.href = '/developer/device';
+      } catch (err) {
+        errorBox.textContent = 'Terjadi kesalahan jaringan saat mengaktifkan Developer Mode.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        confirmBtn.disabled = false;
+      }
+    });
+  })();
+</script>
+{% endif %}
 {% endblock %}

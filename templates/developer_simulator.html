@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Data Simulator (Terisolasi)</h1>
+      <span id="simIsolationBadge" class="px-3 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/35">
+        SIMULATOR MODE — DATA SINTETIS
+      </span>
+    </div>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Uji tampilan grafik, evaluasi threshold tanaman, dan logika pompa AUTO tanpa mengirim data ke <code>sensor_latest</code>, <code>sensor_readings</code>, atau perangkat fisik.
+    </p>
+  </div>
+  <span id="simRunBadge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B]">
+    Status: Idle
+  </span>
+</div>
+
+<!-- Clear Isolation Notice -->
+<div class="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed">
+  <strong>Isolasi Aktif:</strong> Simulator ini berjalan sepenuhnya di memori via <code>/api/developer/simulator/*</code>. Tidak ada payload yang dikirim ke <code>/api/sensor</code>, laporan monitoring, ataupun pompa fisik.
+</div>
+
+<div id="simErrorBox" class="hidden rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-200"></div>
+
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- Controls -->
+  <form id="simForm" class="glass-card lg:col-span-5 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Parameter Sintetis</h2>
+
+    <div>
+      <label for="simSuhu" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1">Suhu Udara (°C)</label>
+      <input id="simSuhu" type="number" step="0.1" min="-20" max="80" value="28.5" required class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+    </div>
+    <div>
+      <label for="simHum" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1">Kelembapan Udara (%)</label>
+      <input id="simHum" type="number" step="0.1" min="0" max="100" value="70.0" required class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+    </div>
+    <div>
+      <label for="simSoil" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1">Kelembapan Tanah (%)</label>
+      <input id="simSoil" type="number" step="0.1" min="0" max="100" value="26.0" required class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm tabular-nums" />
+    </div>
+    <label class="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#F1F5F9] cursor-pointer pt-1">
+      <input id="simRain" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-500" />
+      Simulasi FC-37: Hujan Terdeteksi
+    </label>
+
+    <div class="grid grid-cols-2 gap-2.5 pt-2">
+      <button id="simStepBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-[#22C55E] hover:bg-emerald-500 text-slate-950 text-xs font-semibold cursor-pointer">
+        Kirim Step Simulasi
+      </button>
+      <button id="simAutoBtn" type="button" class="px-4 py-2.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 text-xs font-semibold text-indigo-700 dark:text-indigo-200 cursor-pointer">
+        Auto Step (3s)
+      </button>
+      <button id="simStopBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] cursor-pointer">
+        Hentikan
+      </button>
+      <button id="simResetBtn" type="button" class="px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-700 dark:text-rose-200 cursor-pointer">
+        Reset Simulator
+      </button>
+    </div>
+  </form>
+
+  <!-- Simulated Evaluation & Chart -->
+  <div class="lg:col-span-7 space-y-5">
+    <article class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Hasil Evaluasi Software (Non-Fisik)</h2>
+        <span id="simPumpBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6]">Pompa Simulasi: OFF</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-3">
+          <div class="text-slate-500 dark:text-[#94A3B8]">Status Suhu</div>
+          <div id="simEvalTemp" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">Simulator Idle</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-3">
+          <div class="text-slate-500 dark:text-[#94A3B8]">Status Kelembapan Udara</div>
+          <div id="simEvalHum" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">Simulator Idle</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-3">
+          <div class="text-slate-500 dark:text-[#94A3B8]">Status Kelembapan Tanah</div>
+          <div id="simEvalSoil" class="font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5">Simulator Idle</div>
+        </div>
+      </div>
+
+      <p id="simPumpReason" class="text-xs text-slate-600 dark:text-[#B7C5D6] rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-3">
+        Simulator belum dijalankan (mode siaga OFF).
+      </p>
+    </article>
+
+    <article class="glass-card bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Grafik Data Simulasi (Buffer Memori)</h2>
+        <span id="simCountLabel" class="text-xs font-mono text-slate-500 dark:text-[#94A3B8]">0 step</span>
+      </div>
+      <div class="h-60">
+        <canvas id="simChart"></canvas>
+      </div>
+    </article>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let simChart = null;
+  let autoTimer = null;
+
+  function initSimChart() {
+    const ctx = document.getElementById('simChart').getContext('2d');
+    const colors = window.RiTx.getChartColors();
+    simChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Suhu Simulasi (°C)', data: [], borderColor: '#22c55e', tension: 0.3, pointRadius: 2 },
+          { label: 'Kelembapan Udara Simulasi (%)', data: [], borderColor: '#38bdf8', tension: 0.3, pointRadius: 2 },
+          { label: 'Kelembapan Tanah Simulasi (%)', data: [], borderColor: '#f59e0b', tension: 0.3, pointRadius: 2 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { labels: { color: colors.legend } } },
+        scales: {
+          x: { ticks: { color: colors.tick }, grid: { color: colors.grid } },
+          y: { min: 0, max: 100, ticks: { color: colors.tick }, grid: { color: colors.grid } },
+        },
+      },
+    });
+  }
+
+  function renderSimulatorState(data) {
+    const runBadge = document.getElementById('simRunBadge');
+    runBadge.textContent = data.running ? `Status: Berjalan (${data.step_count} step)` : `Status: Idle (${data.step_count} step)`;
+    document.getElementById('simCountLabel').textContent = `${data.step_count} step`;
+    document.getElementById('simPumpReason').textContent = data.pump_rule_reason || '-';
+    document.getElementById('simEvalTemp').textContent = data.threshold_statuses?.suhu_udara || 'Simulator Idle';
+    document.getElementById('simEvalHum').textContent = data.threshold_statuses?.kelembapan_udara || 'Simulator Idle';
+    document.getElementById('simEvalSoil').textContent = data.threshold_statuses?.kelembapan_tanah || 'Simulator Idle';
+
+    const pumpBadge = document.getElementById('simPumpBadge');
+    const pumpOn = Boolean(data.current?.pump_simulated_on);
+    pumpBadge.textContent = pumpOn ? 'Pompa Simulasi: ON (Software Only)' : 'Pompa Simulasi: OFF (Software Only)';
+    pumpBadge.className = pumpOn
+      ? 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-[#4ADE80] border border-emerald-500/30'
+      : 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6]';
+
+    const pts = data.history || [];
+    simChart.data.labels = pts.map((p) => `#${p.step} ${p.timestamp_wib}`);
+    simChart.data.datasets[0].data = pts.map((p) => p.suhu_udara);
+    simChart.data.datasets[1].data = pts.map((p) => p.kelembapan_udara);
+    simChart.data.datasets[2].data = pts.map((p) => p.kelembapan_tanah);
+    simChart.update('none');
+  }
+
+  async function callSimulator(url, method = 'GET', body = null) {
+    const errBox = document.getElementById('simErrorBox');
+    errBox.classList.add('hidden');
+    const opts = { method, cache: 'no-store', headers: {} };
+    if (method !== 'GET') {
+      opts.headers['X-CSRF-Token'] = window.RiTx.getCsrfToken();
+    }
+    if (body !== null) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.href = '/login'; return null; }
+    if (res.status === 403) { window.location.href = '/about'; return null; }
+    const data = await res.json();
+    if (!res.ok) {
+      errBox.textContent = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Gagal menjalankan simulator.');
+      errBox.classList.remove('hidden');
+      return null;
+    }
+    renderSimulatorState(data);
+    return data;
+  }
+
+  async function sendStep() {
+    await callSimulator('/api/developer/simulator/step', 'POST', {
+      suhu_udara: Number(document.getElementById('simSuhu').value),
+      kelembapan_udara: Number(document.getElementById('simHum').value),
+      kelembapan_tanah: Number(document.getElementById('simSoil').value),
+      rain_detected: document.getElementById('simRain').checked,
+    });
+  }
+
+  function stopAutoPlay() {
+    if (autoTimer !== null) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    document.getElementById('simAutoBtn').textContent = 'Auto Step (3s)';
+  }
+
+  document.getElementById('simForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendStep();
+  });
+
+  document.getElementById('simAutoBtn').addEventListener('click', () => {
+    if (autoTimer !== null) {
+      stopAutoPlay();
+      callSimulator('/api/developer/simulator/stop', 'POST');
+      return;
+    }
+    document.getElementById('simAutoBtn').textContent = 'Auto Aktif...';
+    sendStep();
+    autoTimer = setInterval(() => {
+      const nextSoil = Math.max(10, Math.min(85, Number(document.getElementById('simSoil').value) + (Math.random() * 8 - 4)));
+      document.getElementById('simSoil').value = nextSoil.toFixed(1);
+      sendStep();
+    }, 3000);
+  });
+
+  document.getElementById('simStopBtn').addEventListener('click', () => {
+    stopAutoPlay();
+    callSimulator('/api/developer/simulator/stop', 'POST');
+  });
+
+  document.getElementById('simResetBtn').addEventListener('click', () => {
+    stopAutoPlay();
+    callSimulator('/api/developer/simulator/reset', 'POST');
+  });
+
+  initSimChart();
+  callSimulator('/api/developer/simulator', 'GET');
+</script>
+{% endblock %}

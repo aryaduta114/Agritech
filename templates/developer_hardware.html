@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <div class="flex items-center gap-2">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Hardware Testing</h1>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Developer Mode</span>
+    </div>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Pemeriksaan kesiapan aktuator pompa mini USB DC 3–5V dan sensor hujan FC-37 serta kontrol pengaman Emergency OFF.
+    </p>
+  </div>
+  <button
+    id="emergencyOffBtn"
+    type="button"
+    class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+  >
+    EMERGENCY OFF
+  </button>
+</div>
+
+<div id="hwFeedback" role="alert" class="hidden rounded-2xl border px-4 py-3 text-xs sm:text-sm"></div>
+
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <article class="glass-card lg:col-span-6 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Status Jalur Kontrol Fisik</h2>
+      <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+        {{ hardware.pump_status }}
+      </span>
+    </div>
+
+    <div class="space-y-2.5 text-xs sm:text-sm">
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Pompa Mini USB DC (GPIO {{ hardware.planned_pump_gpio }})</span>
+        <span class="font-semibold text-amber-600 dark:text-amber-300">{{ hardware.pump_status }}</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Rain Sensor FC-37 (GPIO {{ hardware.planned_fc37_gpio }})</span>
+        <span class="font-semibold text-amber-600 dark:text-amber-300">{{ hardware.fc37_status }}</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-slate-200/70 dark:border-[#35465B]">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Command Channel Downlink</span>
+        <span class="font-semibold text-rose-600 dark:text-rose-300">Belum Tersedia</span>
+      </div>
+      <div class="flex items-center justify-between py-2">
+        <span class="text-slate-500 dark:text-[#B7C5D6]">Emergency OFF Terakhir</span>
+        <span id="lastEmergencyWib" class="font-medium text-slate-900 dark:text-[#F1F5F9]">{{ hardware.last_emergency_off_wib or 'Belum pernah ditekan' }}</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 pt-2">
+      <button type="button" disabled aria-disabled="true" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-100 dark:bg-[#243449] text-xs font-semibold text-slate-400 dark:text-[#94A3B8] opacity-60 cursor-not-allowed">
+        Uji Pompa Fisik (5s) — Disabled
+      </button>
+      <button type="button" disabled aria-disabled="true" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-100 dark:bg-[#243449] text-xs font-semibold text-slate-400 dark:text-[#94A3B8] opacity-60 cursor-not-allowed">
+        Baca Pin FC-37 — Disabled
+      </button>
+    </div>
+    <p class="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+      Kontrol aktuator fisik tetap dinonaktifkan sampai rangkaian driver MOSFET/transistor dan command channel ESP32 terverifikasi.
+    </p>
+  </article>
+
+  <article class="glass-card lg:col-span-6 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Aturan Keselamatan Rangkaian</h2>
+    <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-[#B7C5D6] list-disc pl-5">
+      {% for warn in hardware.safety_warnings %}
+      <li>{{ warn }}</li>
+      {% endfor %}
+    </ul>
+    <div class="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-200 leading-relaxed">
+      <strong>Fungsi Emergency OFF:</strong> Memaksa kondisi software simulator ke status fail-safe <strong>OFF</strong> dan mencatat kejadian ke Riwayat Aktivitas serta System Logs. Tombol ini tidak mengirim sinyal ke GPIO karena jalur kontrol fisik belum tersedia.
+    </div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('emergencyOffBtn').addEventListener('click', async () => {
+    const fb = document.getElementById('hwFeedback');
+    fb.classList.add('hidden');
+    try {
+      const res = await fetch('/api/developer/hardware/emergency-off', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'X-CSRF-Token': window.RiTx.getCsrfToken() },
+      });
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      if (res.status === 403) { window.location.href = '/about'; return; }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Gagal menjalankan Emergency OFF.');
+
+      document.getElementById('lastEmergencyWib').textContent = data.recorded_at_wib || '-';
+      fb.textContent = data.message;
+      fb.className = 'rounded-2xl border border-amber-500/40 bg-amber-500/12 px-4 py-3 text-xs sm:text-sm text-amber-800 dark:text-amber-200';
+      fb.classList.remove('hidden');
+    } catch (err) {
+      fb.textContent = err.message || 'Gagal menjalankan Emergency OFF.';
+      fb.className = 'rounded-2xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-200';
+      fb.classList.remove('hidden');
+    }
+  });
+</script>
+{% endblock %}

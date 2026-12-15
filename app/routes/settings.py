@@ -16,6 +16,7 @@ from app.services.auth_service import (
     require_authenticated_api,
     require_authenticated_csrf_api,
 )
+from app.services.developer_service import is_developer_mode_enabled
 from app.services.notification_service import sync_sensor_notifications
 from app.services.plant_setting_service import (
     evaluate_monitoring_status,
@@ -43,6 +44,7 @@ def thresholds_page(request: Request, db: Session = Depends(get_db)) -> Response
             "current_user": session["sub"],
             "active_page": "thresholds",
             "page_title": "Pengaturan Tanaman & Threshold",
+            "developer_mode_enabled": is_developer_mode_enabled(db),
             "setting": setting.model_dump(),
         },
     )

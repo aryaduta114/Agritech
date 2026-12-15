@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database import get_db
 from app.services.auth_service import get_authenticated_session
+from app.services.developer_service import get_developer_setting_defaults, is_developer_mode_enabled
 from app.services.plant_setting_service import get_plant_setting
 
 router = APIRouter()
@@ -25,12 +26,14 @@ def _render_authenticated_page(
     if session is None:
         return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
+    dev_cfg = get_developer_setting_defaults(db)
     context = {
         "csrf_token": session["csrf"],
         "current_user": session["sub"],
         "active_page": active_page,
         "page_title": page_title,
         "device_id": settings.DEFAULT_DEVICE_ID,
+        "developer_mode_enabled": bool(dev_cfg.developer_mode_enabled),
     }
     if extra_context:
         context.update(extra_context)
@@ -95,7 +98,10 @@ def about_page(request: Request, db: Session = Depends(get_db)) -> Response:
         template_name="about.html",
         active_page="about",
         page_title="Tentang Sistem",
-        extra_context={"app_version": settings.APP_VERSION},
+        extra_context={
+            "app_version": settings.APP_VERSION,
+            "developer_mode_enabled": is_developer_mode_enabled(db),
+        },
     )
 
 

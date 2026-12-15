@@ -303,11 +303,12 @@ Developer Mode adalah fitur resmi prototype, bukan role atau akun tambahan.
 ### 11.1 Status dan aktivasi
 
 - Default: **OFF**.
-- Lokasi aktivasi: `Pengaturan` → `Tentang Sistem`.
+- Lokasi aktivasi: `Tentang Sistem` (`/about`).
 - Pengelola Sistem mengetuk versi aplikasi sebanyak **7 kali**, lalu mengonfirmasi aktivasi melalui dialog.
-- Mode dapat dinonaktifkan kembali dari halaman Tentang Sistem/pengaturan.
+- Satu-satunya tombol penonaktifan (**Nonaktifkan Mode Developer**) berada di bagian paling bawah (footer) sidebar dan hanya tampil saat Developer Mode aktif; **jangan** menambahkan tombol penonaktifan di halaman Tentang Sistem atau Advanced Settings.
+- Menekan tombol **Nonaktifkan Mode Developer** memunculkan dialog konfirmasi; setelah dikonfirmasi, sistem menyimpan `developer_mode_enabled = False` di `developer_settings`, mencatat aktivitas penonaktifan di `activity_logs`, menghentikan dan membersihkan simulator aktif, menyembunyikan menu Developer Mode, mencabut akses seluruh halaman/API Developer Mode, dan mengarahkan pengguna kembali ke `/`.
 - Status default setelah instalasi atau konfigurasi baru harus OFF.
-- Developer Mode hanya mengatur visibilitas alat teknis di UI; bukan mekanisme autentikasi atau pembatasan keamanan backend.
+- Backend wajib memverifikasi session `pengelola_sistem` dan status Developer Mode aktif pada seluruh halaman `/developer/*` serta API `/api/developer/*`.
 
 ### 11.2 Fitur yang ditampilkan saat aktif
 
@@ -396,15 +397,15 @@ Menu Manajemen Lahan (multi-record) dan Manajemen Pengguna (multi-role Admin) ti
 
 ### 13.4 Menu Developer Mode
 
-Saat Developer Mode aktif, tampilkan area/menu tambahan:
+Saat Developer Mode aktif, tampilkan area/menu tambahan berikut pada sidebar serta tombol **Nonaktifkan Mode Developer** di bagian paling bawah sidebar:
 
-- Device Diagnostics.
-- Sensor Diagnostics.
-- Sensor Calibration.
-- Hardware Testing.
-- Data Simulator.
-- System Logs.
-- Advanced Settings.
+- Device Diagnostics (`/developer/device`).
+- Sensor Diagnostics (`/developer/sensors`).
+- Sensor Calibration (`/developer/calibration`).
+- Hardware Testing (`/developer/hardware`).
+- Data Simulator (`/developer/simulator`).
+- System Logs (`/developer/logs`).
+- Advanced Settings (`/developer/settings`).
 
 Dashboard yang sudah memakai data aktual harus dikembangkan secara incremental. Jangan mengganti integrasi real-time dengan dummy data hanya demi mencocokkan mockup.
 

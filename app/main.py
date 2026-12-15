@@ -10,16 +10,19 @@ from app.routes import (
     activity_notifications_router,
     auth_router,
     dashboard_router,
+    developer_router,
     reports_router,
     sensor_router,
     settings_router,
 )
+from app.services.developer_log_service import install_developer_log_handler
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Validate required runtime security settings without running schema create_all()."""
     get_session_secret()
+    install_developer_log_handler()
     yield
 
 
@@ -45,4 +48,5 @@ app.include_router(dashboard_router)
 app.include_router(settings_router)
 app.include_router(reports_router)
 app.include_router(activity_notifications_router)
+app.include_router(developer_router)
 app.include_router(sensor_router)

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <div class="flex items-center gap-2">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">Sensor Calibration</h1>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Developer Mode</span>
+    </div>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B7C5D6] mt-1">
+      Parameter referensi kalibrasi Capacitive Soil Moisture Sensor v1.2 (<code>DRY_VAL</code> dan <code>WET_VAL</code>).
+    </p>
+  </div>
+  <span class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#243449] text-slate-700 dark:text-[#B7C5D6] border border-slate-200 dark:border-[#35465B]">
+    Perlu Upload Ulang Firmware
+  </span>
+</div>
+
+<div id="calibFeedback" role="alert" class="hidden rounded-2xl border px-4 py-3 text-xs sm:text-sm"></div>
+
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <form id="calibrationForm" class="glass-card lg:col-span-7 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-5">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Konstanta ADC ESP32 (0–4095)</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="dry_val" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">DRY_VAL (0% / Udara Kering)</label>
+        <input id="dry_val" name="dry_val" type="number" min="1" max="4095" required value="{{ calibration.dry_val }}" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm font-mono tabular-nums text-slate-900 dark:text-[#F1F5F9]" />
+        <p class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">Default firmware: {{ calibration.firmware_default_dry_val }}</p>
+      </div>
+      <div>
+        <label for="wet_val" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">WET_VAL (100% / Air)</label>
+        <input id="wet_val" name="wet_val" type="number" min="0" max="4094" required value="{{ calibration.wet_val }}" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm font-mono tabular-nums text-slate-900 dark:text-[#F1F5F9]" />
+        <p class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">Default firmware: {{ calibration.firmware_default_wet_val }}</p>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200 leading-relaxed space-y-1">
+      <p><strong>Catatan Sinkronisasi Firmware:</strong> {{ calibration.firmware_note }}</p>
+      <p>Penyimpanan nilai ini <strong>tidak otomatis mengklaim kalibrasi fisik berhasil</strong> sebelum diuji dengan pembacaan ADC ESP32 aktual.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <span class="text-xs text-slate-500 dark:text-[#94A3B8]">
+        Diperbarui: <strong id="calibUpdatedAt">{{ calibration.updated_at_wib or 'Belum diubah (default)' }}</strong>
+      </span>
+      <button id="saveCalibBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#22C55E] hover:bg-emerald-500 text-slate-950 text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60">
+        Simpan Parameter Kalibrasi
+      </button>
+    </div>
+  </form>
+
+  <article class="glass-card lg:col-span-5 bg-white dark:bg-[#1C2A3C] border border-slate-200 dark:border-[#35465B] rounded-2xl p-6 space-y-4">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Pratinjau Rumus Firmware</h2>
+    <p class="text-xs text-slate-500 dark:text-[#B7C5D6]">
+      Simulasi konversi nilai ADC mentah (GPIO 34) menggunakan rumus aktif pada <code>firmware/main.py</code>:
+    </p>
+    <div>
+      <label for="rawPreviewInput" class="block text-xs font-medium text-slate-600 dark:text-[#B7C5D6] mb-1.5">Contoh Nilai ADC Mentah (0–4095)</label>
+      <input id="rawPreviewInput" type="number" min="0" max="4095" value="2100" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] text-sm font-mono tabular-nums" />
+    </div>
+    <div class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-50 dark:bg-[#243449] p-4 space-y-1">
+      <div class="text-xs text-slate-500 dark:text-[#94A3B8]">Hasil Konversi (Perkiraan Software)</div>
+      <div id="rawPreviewPercent" class="text-2xl font-bold text-emerald-600 dark:text-[#4ADE80] tabular-nums">-- %</div>
+    </div>
+    <pre class="rounded-xl border border-slate-200 dark:border-[#35465B] bg-slate-900 text-slate-100 p-3.5 text-[11px] font-mono overflow-x-auto"><code id="firmwareSnippet">DRY_VAL = {{ calibration.dry_val }}
+WET_VAL = {{ calibration.wet_val }}</code></pre>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dryInput = document.getElementById('dry_val');
+  const wetInput = document.getElementById('wet_val');
+  const rawInput = document.getElementById('rawPreviewInput');
+  const previewOut = document.getElementById('rawPreviewPercent');
+  const snippetEl = document.getElementById('firmwareSnippet');
+  const feedback = document.getElementById('calibFeedback');
+
+  function updatePreview() {
+    const dry = Number(dryInput.value);
+    const wet = Number(wetInput.value);
+    const raw = Number(rawInput.value);
+    snippetEl.textContent = `DRY_VAL = ${dry}\nWET_VAL = ${wet}`;
+    if (!Number.isFinite(dry) || !Number.isFinite(wet) || !Number.isFinite(raw) || dry <= wet) {
+      previewOut.textContent = 'Invalid (WET_VAL < DRY_VAL)';
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, ((dry - raw) / (dry - wet)) * 100));
+    previewOut.textContent = `${pct.toFixed(1)} %`;
+  }
+
+  [dryInput, wetInput, rawInput].forEach((el) => el.addEventListener('input', updatePreview));
+  updatePreview();
+
+  function showCalibFeedback(type, msg) {
+    feedback.textContent = msg;
+    feedback.classList.remove('hidden');
+    feedback.className = type === 'success'
+      ? 'rounded-2xl border border-[#22C55E]/40 bg-[#22C55E]/12 px-4 py-3 text-xs sm:text-sm text-emerald-700 dark:text-[#4ADE80]'
+      : 'rounded-2xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs sm:text-sm text-rose-700 dark:text-rose-200';
+  }
+
+  document.getElementById('calibrationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.classList.add('hidden');
+    const dry = Number(dryInput.value);
+    const wet = Number(wetInput.value);
+    if (!Number.isInteger(dry) || !Number.isInteger(wet) || wet >= dry || (dry - wet) < 50) {
+      showCalibFeedback('error', 'Pastikan bilangan bulat 0 <= WET_VAL < DRY_VAL <= 4095 dengan selisih minimal 50.');
+      return;
+    }
+
+    const btn = document.getElementById('saveCalibBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/developer/calibration', {
+        method: 'PUT',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.RiTx.getCsrfToken(),
+        },
+        body: JSON.stringify({ dry_val: dry, wet_val: wet }),
+      });
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      if (res.status === 403) { window.location.href = '/about'; return; }
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Gagal menyimpan kalibrasi.');
+        showCalibFeedback('error', msg);
+        return;
+      }
+      document.getElementById('calibUpdatedAt').textContent = data.updated_at_wib || '-';
+      updatePreview();
+      showCalibFeedback('success', 'Parameter DRY_VAL dan WET_VAL tersimpan. Perbarui & upload ulang firmware/main.py pada ESP32 fisik untuk menerapkannya.');
+    } catch (err) {
+      showCalibFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan kalibrasi.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+{% endblock %}

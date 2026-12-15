@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.database import get_db
 from app.schemas.report import MonitoringReportOut
 from app.services.auth_service import get_authenticated_session, require_authenticated_api
+from app.services.developer_service import is_developer_mode_enabled
 from app.services.plant_setting_service import JAKARTA_TZ
 from app.services.report_service import (
     generate_monitoring_csv,
@@ -36,6 +37,7 @@ def reports_page(request: Request, db: Session = Depends(get_db)) -> Response:
             "current_user": session["sub"],
             "active_page": "reports",
             "page_title": "Laporan",
+            "developer_mode_enabled": is_developer_mode_enabled(db),
             "default_start_date": today_wib,
             "default_end_date": today_wib,
             "device_id": settings.DEFAULT_DEVICE_ID,

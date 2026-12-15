@@ -6,6 +6,7 @@ from alembic import context
 from app.core.config import settings
 from app.database import Base
 import app.models.activity_log  # noqa: F401
+import app.models.developer_setting  # noqa: F401
 import app.models.notification  # noqa: F401
 import app.models.plant_setting  # noqa: F401
 import app.models.sensor  # noqa: F401

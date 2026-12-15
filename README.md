@@ -15,6 +15,7 @@ Prototype akademik sistem monitoring pertanian berbasis IoT **RiTx AgriTech** de
 - **Kontrol Pompa Fisik**: Panel kontrol UI tersedia dalam status `Belum Terintegrasi` (tombol dinonaktifkan hingga integrasi hardware dan command channel siap).
 - **Lahan Tunggal**: Tidak ada modul CRUD Manajemen Lahan multi-record, approval workflow, maupun panel Informasi Lahan pada dashboard.
 - **Arsitektur Multi-Page (7 Menu Sidebar)**: `Dashboard` (`/`), `Monitoring` (`/monitoring`), `Kontrol Pompa` (`/pump`), `Pengaturan Tanaman & Threshold` (`/settings/thresholds`), `Riwayat Aktivitas` (`/activities`), `Laporan` (`/reports`), dan `Tentang Sistem` (`/about`), disertai **Notification Center** pada ikon lonceng topbar.
+- **Developer Mode (Default OFF)**: Aktivasi 7 ketukan pada versi aplikasi di `/about` dengan dialog konfirmasi; menampilkan 7 modul diagnostik (`/developer/*`) dan tombol **Nonaktifkan Mode Developer** di footer sidebar (satu-satunya kontrol nonaktif, disertai konfirmasi). Simulator terisolasi 100% di memori dan log meredaksi seluruh secret/credential.
 
 ---
 
@@ -30,7 +31,7 @@ agritech-api/
 ├── requirements.txt
 ├── alembic/
 │   ├── env.py
-│   └── versions/                       # Migrasi skema MySQL (sensor, users, plant_settings, activity_logs, notifications)
+│   └── versions/                       # Migrasi skema MySQL (sensor, users, plant_settings, activity_logs, notifications, developer_settings)
 ├── firmware/
 │   ├── main.py                         # Firmware MicroPython ESP32 (interval 5 detik)
 │   └── secrets.example.py              # Template kredensial Wi-Fi & SERVER_URL
@@ -38,7 +39,7 @@ agritech-api/
 │   ├── bootstrap_user.py               # CLI idempoten membuat 1 akun Pengelola Sistem
 │   └── migrate_sqlite_to_mysql.py      # Utilitas migrasi data legacy SQLite -> MySQL
 ├── templates/
-│   ├── base.html                       # Base layout bersama (sidebar 7 menu, topbar, bell notifikasi, theme toggle)
+│   ├── base.html                       # Base layout bersama (sidebar, topbar, bell notifikasi, theme toggle, footer disable Dev Mode)
 │   ├── login.html                      # Halaman login Pengelola Sistem
 │   ├── index.html                      # Dashboard ringkasan monitoring real-time
 │   ├── monitoring.html                 # Halaman Monitoring Sensor Real-Time detail
@@ -46,7 +47,8 @@ agritech-api/
 │   ├── thresholds.html                 # Halaman Pengaturan Tanaman & Threshold
 │   ├── activities.html                 # Halaman Riwayat Aktivitas sistem & operator
 │   ├── reports.html                    # Halaman Laporan Monitoring & Ekspor CSV/PDF
-│   └── about.html                      # Halaman Tentang Sistem & rencana Developer Mode
+│   ├── about.html                      # Halaman Tentang Sistem & aktivasi 7 ketukan Developer Mode
+│   └── developer_*.html                # 7 halaman diagnostik & simulator terisolasi Developer Mode
 ├── app/
 │   ├── main.py                         # Entrypoint FastAPI, lifespan, & router
 │   ├── core/
@@ -59,11 +61,13 @@ agritech-api/
 │   │   ├── user.py                     # User (pengelola_sistem)
 │   │   ├── plant_setting.py            # PlantSetting (singleton konfigurasi aktif)
 │   │   ├── activity_log.py             # ActivityLog (kejadian aktual sistem/operator)
-│   │   └── notification.py             # Notification (alert terdeduplikasi + status baca)
+│   │   ├── notification.py             # Notification (alert terdeduplikasi + status baca)
+│   │   └── developer_setting.py        # DeveloperSetting (singleton status Dev Mode, kalibrasi, setting aman)
 │   ├── schemas/
 │   │   ├── sensor.py                   # Validasi payload sensor & UTC formatting
 │   │   ├── plant_setting.py            # Validasi threshold & evaluasi status
 │   │   ├── activity_notification.py    # Skema API riwayat aktivitas & notifikasi
+│   │   ├── developer.py                # Skema diagnostik, kalibrasi, simulator, log, & advanced settings
 │   │   └── report.py                   # Skema ringkasan & baris laporan monitoring
 │   ├── services/
 │   │   ├── auth_service.py             # Autentikasi, session/CSRF guard, bootstrap
@@ -71,11 +75,14 @@ agritech-api/
 │   │   ├── plant_setting_service.py    # Simpan/baca threshold & evaluasi status monitoring
 │   │   ├── activity_service.py         # Pencatatan & query filter aktivitas sistem
 │   │   ├── notification_service.py     # Sinkronisasi alert terdeduplikasi & mark-as-read
+│   │   ├── developer_service.py        # Diagnostik, kalibrasi, simulator terisolasi, Emergency OFF
+│   │   ├── developer_log_service.py    # Buffer System Logs dengan redaksi secret otomatis
 │   │   └── report_service.py           # Query periode WIB->UTC, ekspor CSV (BOM) & PDF
 │   └── routes/
 │       ├── auth.py                     # /login, /logout, /api/auth/me
 │       ├── dashboard.py                # /, /monitoring, /pump, /activities, /about, /health
 │       ├── activity_notifications.py   # /api/activities, /api/notifications, mark-read
+│       ├── developer.py                # /developer/* & /api/developer/* (terproteksi Dev Mode aktif)
 │       ├── settings.py                 # /settings/thresholds, /api/settings/thresholds, /api/monitoring/status
 │       ├── reports.py                  # /reports, /api/reports/monitoring, export.csv, export.pdf
 │       └── sensor.py                   # POST /api/sensor, GET /api/sensor/latest, /history, POST /reset
@@ -86,6 +93,7 @@ agritech-api/
     ├── test_firmware_soil.py
     ├── test_mysql_integration.py
     ├── test_phase3_multipage.py
+    ├── test_phase4_developer_mode.py
     └── test_thresholds_and_reports.py
 ```
 
@@ -144,7 +152,10 @@ Akses melalui browser di `http://127.0.0.1:8000/` (akan diarahkan ke `/login`).
 | `GET` | `/monitoring` | Session | Halaman Monitoring Sensor Real-Time detail |
 | `GET` | `/pump` | Session | Halaman Kontrol Pompa (status Belum Terintegrasi) |
 | `GET` | `/activities` | Session | Halaman Riwayat Aktivitas sistem & operator |
-| `GET` | `/about` | Session | Halaman Tentang Sistem & rencana Developer Mode |
+| `GET` | `/about` | Session | Halaman Tentang Sistem & aktivasi 7 ketukan Developer Mode |
+| `GET` | `/developer/*` (7 halaman) | Session + Dev Mode ON | Modul Device/Sensor Diagnostics, Calibration, Hardware, Simulator, Logs, Advanced Settings |
+| `GET` / `POST` | `/api/developer/mode` | Session (+ CSRF pada `POST`) | Baca / aktifkan / nonaktifkan Developer Mode |
+| `GET` / `POST` / `PUT` | `/api/developer/*` | Session + Dev Mode ON (+ CSRF) | API diagnostik, kalibrasi, Emergency OFF, simulator terisolasi, logs teredaksi, & settings aman |
 | `GET` | `/health` | Publik | Health check server |
 | `GET` | `/api/activities` | Session | Daftar aktivitas aktual (filter kategori & tanggal WIB) |
 | `GET` | `/api/notifications` | Session | Daftar notifikasi terdeduplikasi & unread count |

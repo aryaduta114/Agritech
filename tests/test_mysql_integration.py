@@ -61,7 +61,7 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
                 SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
                 FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings', 'users', 'plant_settings', 'activity_logs', 'notifications')
+                  AND TABLE_NAME IN ('sensor_latest', 'sensor_readings', 'users', 'plant_settings', 'activity_logs', 'notifications', 'developer_settings')
                 """
             )
         ).fetchall()
@@ -79,6 +79,8 @@ def test_mysql_tables_use_innodb_and_utf8mb4(mysql_engine) -> None:
     assert table_info["activity_logs"][1].startswith("utf8mb4")
     assert table_info["notifications"][0] == "InnoDB"
     assert table_info["notifications"][1].startswith("utf8mb4")
+    assert table_info["developer_settings"][0] == "InnoDB"
+    assert table_info["developer_settings"][1].startswith("utf8mb4")
 
 
 def test_mysql_endpoint_snapshot_history_60s_and_dashboard(
