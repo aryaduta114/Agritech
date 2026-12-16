@@ -24,6 +24,22 @@ def _validate_finite_float(value: Any, allow_none: bool = False) -> float | None
     return parsed
 
 
+def _validate_optional_bool(value: Any) -> bool | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(int(value))
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "ya"):
+            return True
+        if low in ("false", "0", "no", "tidak"):
+            return False
+    raise ValueError("Nilai status boolean harus berupa true/false atau 1/0.")
+
+
 def format_utc_iso(dt: datetime) -> str:
     """Format a naive-UTC or aware datetime as an ISO-8601 UTC string."""
     if dt.tzinfo is None:
@@ -41,6 +57,8 @@ class SensorCreate(BaseModel):
     kelembapan_udara: float
     kelembapan_tanah: float | None = None
     ph_air: float | None = None
+    is_raining: bool | None = None
+    pump_active: bool | None = None
 
     @field_validator("device_id", mode="before")
     @classmethod
@@ -62,6 +80,11 @@ class SensorCreate(BaseModel):
     def validate_optional_float(cls, value: Any) -> float | None:
         return _validate_finite_float(value, allow_none=True)
 
+    @field_validator("is_raining", "pump_active", mode="before")
+    @classmethod
+    def validate_bool_fields(cls, value: Any) -> bool | None:
+        return _validate_optional_bool(value)
+
 
 class SensorReadingOut(BaseModel):
     """Serialized sensor reading or snapshot record."""
@@ -72,6 +95,8 @@ class SensorReadingOut(BaseModel):
     kelembapan_udara: float
     kelembapan_tanah: float | None = None
     ph_air: float | None = None
+    is_raining: bool | None = None
+    pump_active: bool | None = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)

@@ -23,6 +23,8 @@ def _snapshot_to_out(snapshot: SensorLatest) -> SensorReadingOut:
         kelembapan_udara=snapshot.kelembapan_udara,
         kelembapan_tanah=snapshot.kelembapan_tanah,
         ph_air=snapshot.ph_air,
+        is_raining=snapshot.is_raining,
+        pump_active=snapshot.pump_active,
         created_at=format_utc_iso(snapshot.updated_at),
     )
 
@@ -36,6 +38,8 @@ def _reading_to_out(reading: SensorReading) -> SensorReadingOut:
         kelembapan_udara=reading.kelembapan_udara,
         kelembapan_tanah=reading.kelembapan_tanah,
         ph_air=reading.ph_air,
+        is_raining=reading.is_raining,
+        pump_active=reading.pump_active,
         created_at=format_utc_iso(reading.recorded_at),
     )
 
@@ -64,6 +68,8 @@ def create_sensor_reading(
             kelembapan_udara=payload.kelembapan_udara,
             kelembapan_tanah=payload.kelembapan_tanah,
             ph_air=payload.ph_air,
+            is_raining=payload.is_raining,
+            pump_active=payload.pump_active,
             updated_at=server_now,
         )
         db.add(snapshot)
@@ -72,6 +78,8 @@ def create_sensor_reading(
         snapshot.kelembapan_udara = payload.kelembapan_udara
         snapshot.kelembapan_tanah = payload.kelembapan_tanah
         snapshot.ph_air = payload.ph_air
+        snapshot.is_raining = payload.is_raining
+        snapshot.pump_active = payload.pump_active
         snapshot.updated_at = server_now
 
     last_history = (
@@ -94,6 +102,8 @@ def create_sensor_reading(
                 kelembapan_udara=payload.kelembapan_udara,
                 kelembapan_tanah=payload.kelembapan_tanah,
                 ph_air=payload.ph_air,
+                is_raining=payload.is_raining,
+                pump_active=payload.pump_active,
                 recorded_at=server_now,
             )
         )

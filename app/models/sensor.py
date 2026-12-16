@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, Index, Integer, String
+from sqlalchemy import Boolean, DateTime, Float, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.session import Base
@@ -22,6 +22,8 @@ class SensorLatest(Base):
     kelembapan_udara: Mapped[float] = mapped_column(Float, nullable=False)
     kelembapan_tanah: Mapped[float | None] = mapped_column(Float, nullable=True)
     ph_air: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_raining: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    pump_active: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     sampled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
@@ -45,5 +47,7 @@ class SensorReading(Base):
     kelembapan_udara: Mapped[float] = mapped_column(Float, nullable=False)
     kelembapan_tanah: Mapped[float | None] = mapped_column(Float, nullable=True)
     ph_air: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_raining: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    pump_active: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     sampled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
