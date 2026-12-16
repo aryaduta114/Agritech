@@ -13,3 +13,7 @@ firmware/secrets.py
 .idea/
 .DS_Store
 Thumbs.db
+
+*.db
+*.bak
+backups/
